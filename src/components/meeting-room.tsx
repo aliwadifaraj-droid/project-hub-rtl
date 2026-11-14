@@ -19,6 +19,7 @@ import {
   joinMeeting,
   closeMeeting,
   reportMeetingNoShow,
+  getMeetingParticipantControls,
 } from "@/lib/meetings.functions";
 import { getMyRoles } from "@/lib/admin.functions";
 import { hasAdminRole } from "@/lib/role-label";
@@ -43,6 +44,12 @@ type AgoraConnection = {
   appId: string;
   token: string | null;
   channelName: string;
+};
+
+type MeetingParticipantControl = {
+  participant_role: "owner" | "client";
+  action: "mute" | "unmute" | "kick";
+  updated_at: string;
 };
 
 const NO_SHOW_TIMEOUT_MS = 10 * 60 * 1000;
@@ -187,6 +194,7 @@ function MeetingRoom({
     queryFn: () => getRolesFn(),
   });
   const isAdmin = hasAdminRole(roles);
+  const participantRole = userRole === "owner" ? "owner" : "client";
 
   const [phase, setPhase] = useState<
     "waiting" | "countdown" | "active" | "ended" | "no_show" | "closed" | "no_meeting"
@@ -200,6 +208,13 @@ function MeetingRoom({
   const [joining, setJoining] = useState(false);
   const [showFiveMinWarning, setShowFiveMinWarning] = useState(false);
 
+  const { data: participantControls = [] } = useQuery({
+    queryKey: ["meeting-participant-controls", meeting?.id, participantRole],
+    queryFn: () => getMeetingParticipantControls({ data: { id: meeting!.id } }),
+    enabled: Boolean(meeting && phase === "active"),
+    refetchInterval: 1500,
+  });
+
   const countdownRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const callTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const noShowTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -207,6 +222,7 @@ function MeetingRoom({
   const localAudioTrackRef = useRef<unknown>(null);
   const joinedRef = useRef(false);
   const fiveMinWarningRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastAppliedControlRef = useRef<string | null>(null);
 
   const meetingStartTs = meeting
     ? meetingStartTimestamp(meeting.meeting_date, meeting.meeting_time)
@@ -397,11 +413,27 @@ function MeetingRoom({
   }, [meeting, meetingStartTs, clearAllTimers]);
 
   useEffect(() => {
-    return () => {
+    const control = (participantControls as MeetingParticipantControl[]).find(
+      (item) => item.participant_role === participantRole,
+    );
+    if (!control || control.updated_at === lastAppliedControlRef.current) return;
+    lastAppliedControlRef.current = control.updated_at;
+
+    if (control.action === "kick") {
       void cleanupAgora();
       clearAllTimers();
-    };
-  }, [cleanupAgora, clearAllTimers]);
+      setError("تم إخراجك من الاجتماع بواسطة المشرف");
+      setPhase("closed");
+      return;
+    }
+
+    const track = localAudioTrackRef.current as
+      | { setEnabled?: (enabled: boolean) => void }
+      | null;
+    const enabled = control.action === "unmute";
+    track?.setEnabled?.(enabled);
+    setMuted(!enabled);
+  }, [participantControls, participantRole, cleanupAgora, clearAllTimers]);
 
   const toggleMute = useCallback(() => {
     const track = localAudioTrackRef.current as
