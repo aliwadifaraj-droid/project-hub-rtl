@@ -229,6 +229,7 @@ function MeetingRoom({
   const fiveMinWarningRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastAppliedControlRef = useRef<string | null>(null);
   const didLeaveCallRef = useRef(false);
+  const endCallRequestedRef = useRef(false);
 
   const meetingStartTs = meeting
     ? meetingStartTimestamp(meeting.meeting_date, meeting.meeting_time)
@@ -274,6 +275,8 @@ function MeetingRoom({
   }, []);
 
   const handleEndCall = useCallback(async () => {
+    if (endCallRequestedRef.current) return;
+    endCallRequestedRef.current = true;
     await cleanupAgora();
     clearAllTimers();
     if (meeting) {
@@ -353,21 +356,26 @@ function MeetingRoom({
         await client.publish([localAudioTrack]);
 
         joinedRef.current = true;
+        endCallRequestedRef.current = false;
         setPhase("active");
         setCallDurationMs(0);
 
-        const durationMs = meeting?.duration_minutes ? meeting.duration_minutes * 60 * 1000 : null;
+        const durationMs = meeting?.duration_minutes
+          ? meeting.duration_minutes * 60 * 1000
+          : null;
 
-        if (durationMs) {
+        if (durationMs && Number.isFinite(durationMs) && durationMs > 0) {
+          const startedAt = Date.now();
           callTimerRef.current = setInterval(() => {
-            setCallDurationMs((prev) => {
-              const next = prev + 1000;
-              if (next >= durationMs) {
-                void handleEndCall();
-                return prev;
+            const elapsed = Date.now() - startedAt;
+            setCallDurationMs(elapsed);
+            if (elapsed >= durationMs) {
+              if (callTimerRef.current) {
+                clearInterval(callTimerRef.current);
+                callTimerRef.current = null;
               }
-              return next;
-            });
+              void handleEndCall();
+            }
           }, 1000);
 
           const warnDelay = durationMs - FIVE_MINUTES_MS;
