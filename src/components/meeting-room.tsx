@@ -419,9 +419,12 @@ function MeetingRoom({
     const now = Date.now();
     const startTs = meetingStartTs;
 
-    if (meeting.status === "active") {
-      setPhase("countdown");
-    }
+    setPhase((prev) => {
+      if (prev === "active") return prev;
+      if (prev === "ended" || prev === "no_show" || prev === "closed" || prev === "left") return prev;
+      if (meeting.status === "active") return "countdown";
+      return prev;
+    });
 
     countdownRef.current = setInterval(() => {
       const currentNow = Date.now();
@@ -439,7 +442,7 @@ function MeetingRoom({
     return () => {
       clearAllTimers();
     };
-  }, [meeting, meetingStartTs, clearAllTimers, hasLeft]);
+  }, [meeting?.id, meeting?.status, meetingStartTs, clearAllTimers, hasLeft]);
 
   useEffect(() => {
     const control = (participantControls as MeetingParticipantControl[]).find(
@@ -465,15 +468,16 @@ function MeetingRoom({
   }, [participantControls, participantRole, cleanupAgora, clearAllTimers]);
 
   useEffect(() => {
+    const meetingId = meeting?.id;
     return () => {
       if (joinedRef.current && !didLeaveCallRef.current && !isAdmin) {
         void cleanupAgora();
-        if (meeting) {
-          void leaveFn({ data: { id: meeting.id } }).catch(() => {});
+        if (meetingId) {
+          void leaveFn({ data: { id: meetingId } }).catch(() => {});
         }
       }
     };
-  }, [cleanupAgora, leaveFn, meeting, isAdmin]);
+  }, [cleanupAgora, leaveFn, meeting?.id, isAdmin]);
 
   const toggleMute = useCallback(() => {
     const track = localAudioTrackRef.current as
