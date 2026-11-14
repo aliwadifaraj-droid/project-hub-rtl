@@ -151,9 +151,8 @@ export async function setMeetingParticipantControl(
   await ensureMeetingsTable();
   const updatedAt = new Date().toISOString();
   await db.execute(
-    `INSERT INTO meeting_participant_controls (meeting_id, participant_role, action, updated_at)
-     VALUES (?, ?, ?, ?)
-     ON CONFLICT(meeting_id, participant_role) DO UPDATE SET action = excluded.action, updated_at = excluded.updated_at`,
+    `INSERT OR REPLACE INTO meeting_participant_controls (meeting_id, participant_role, action, updated_at)
+     VALUES (?, ?, ?, ?)`,
     [meetingId, participantRole, action, updatedAt],
   );
   return { meeting_id: meetingId, participant_role: participantRole, action, updated_at: updatedAt };
