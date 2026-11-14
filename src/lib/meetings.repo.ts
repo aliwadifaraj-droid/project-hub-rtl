@@ -31,6 +31,19 @@ export type MeetingParticipantControl = {
 
 let meetingsTableReady: Promise<void> | null = null;
 
+function ensureParticipantControlsTable(): Promise<void> {
+  return db
+    .execute(`CREATE TABLE IF NOT EXISTS meeting_participant_controls (
+      meeting_id TEXT NOT NULL,
+      participant_role TEXT NOT NULL CHECK (participant_role IN ('owner', 'client')),
+      action TEXT NOT NULL CHECK (action IN ('mute', 'unmute', 'kick')),
+      updated_at TEXT NOT NULL,
+      PRIMARY KEY (meeting_id, participant_role)
+    )`)
+    .then(() => db.execute(`CREATE INDEX IF NOT EXISTS idx_meeting_controls_updated ON meeting_participant_controls(meeting_id, updated_at)`))
+    .then(() => undefined);
+}
+
 function ensureMeetingsTable(): Promise<void> {
   if (!meetingsTableReady) {
     meetingsTableReady = db
@@ -149,6 +162,7 @@ export async function setMeetingParticipantControl(
   action: MeetingParticipantAction,
 ): Promise<MeetingParticipantControl> {
   await ensureMeetingsTable();
+  await ensureParticipantControlsTable();
   const updatedAt = new Date().toISOString();
   await db.execute(
     `INSERT OR REPLACE INTO meeting_participant_controls (meeting_id, participant_role, action, updated_at)
@@ -162,6 +176,7 @@ export async function getMeetingParticipantControls(
   meetingId: string,
 ): Promise<MeetingParticipantControl[]> {
   await ensureMeetingsTable();
+  await ensureParticipantControlsTable();
   const result = await db.execute(
     `SELECT meeting_id, participant_role, action, updated_at
      FROM meeting_participant_controls
