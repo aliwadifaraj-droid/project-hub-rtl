@@ -61,6 +61,12 @@ function ensureMeetingsTable(): Promise<void> {
         PRIMARY KEY (meeting_id, participant_role)
       )`))
       .then(() => db.execute(`CREATE INDEX IF NOT EXISTS idx_meeting_controls_updated ON meeting_participant_controls(meeting_id, updated_at)`))
+      .then(() => db.execute(`CREATE TABLE IF NOT EXISTS meeting_participant_departed (
+        meeting_id TEXT NOT NULL,
+        participant_role TEXT NOT NULL CHECK (participant_role IN ('owner', 'client')),
+        departed_at TEXT NOT NULL,
+        PRIMARY KEY (meeting_id, participant_role)
+      )`))
       .then(() => undefined);
   }
   return meetingsTableReady;
@@ -165,4 +171,32 @@ export async function getMeetingParticipantControls(
     [meetingId],
   );
   return result.rows as unknown as MeetingParticipantControl[];
+}
+
+export async function markParticipantDeparted(
+  meetingId: string,
+  participantRole: MeetingParticipantRole,
+): Promise<void> {
+  await ensureMeetingsTable();
+  const departedAt = new Date().toISOString();
+  await db.execute(
+    `INSERT INTO meeting_participant_departed (meeting_id, participant_role, departed_at)
+     VALUES (?, ?, ?)
+     ON CONFLICT(meeting_id, participant_role) DO UPDATE SET departed_at = excluded.departed_at`,
+    [meetingId, participantRole, departedAt],
+  );
+}
+
+export async function hasParticipantDeparted(
+  meetingId: string,
+  participantRole: MeetingParticipantRole,
+): Promise<boolean> {
+  await ensureMeetingsTable();
+  const result = await db.execute(
+    `SELECT 1 FROM meeting_participant_departed
+     WHERE meeting_id = ? AND participant_role = ?
+     LIMIT 1`,
+    [meetingId, participantRole],
+  );
+  return (result.rows as unknown as { "1": unknown }[]).length > 0;
 }

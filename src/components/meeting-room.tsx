@@ -13,6 +13,7 @@ import {
   Clock,
   X,
   Volume2,
+  LogOut,
 } from "lucide-react";
 import {
   listMyUpcomingMeetings,
@@ -20,6 +21,7 @@ import {
   closeMeeting,
   reportMeetingNoShow,
   getMeetingParticipantControls,
+  leaveMeeting,
 } from "@/lib/meetings.functions";
 import { getMyRoles } from "@/lib/admin.functions";
 import { hasAdminRole } from "@/lib/role-label";
@@ -187,6 +189,7 @@ function MeetingRoom({
   const joinFn = useServerFn(joinMeeting);
   const closeFn = useServerFn(closeMeeting);
   const noShowFn = useServerFn(reportMeetingNoShow);
+  const leaveFn = useServerFn(leaveMeeting);
   const getRolesFn = useServerFn(getMyRoles);
 
   const { data: roles } = useQuery({
@@ -197,7 +200,7 @@ function MeetingRoom({
   const participantRole = userRole === "owner" ? "owner" : "client";
 
   const [phase, setPhase] = useState<
-    "waiting" | "countdown" | "active" | "ended" | "no_show" | "closed" | "no_meeting"
+    "waiting" | "countdown" | "active" | "ended" | "no_show" | "closed" | "no_meeting" | "left"
   >(meeting ? "countdown" : "no_meeting");
   const [countdownMs, setCountdownMs] = useState(0);
   const [callDurationMs, setCallDurationMs] = useState(0);
@@ -207,6 +210,7 @@ function MeetingRoom({
   const [error, setError] = useState<string | null>(null);
   const [joining, setJoining] = useState(false);
   const [showFiveMinWarning, setShowFiveMinWarning] = useState(false);
+  const [hasLeft, setHasLeft] = useState(false);
 
   const { data: participantControls = [] } = useQuery({
     queryKey: ["meeting-participant-controls", meeting?.id, participantRole],
@@ -223,6 +227,7 @@ function MeetingRoom({
   const joinedRef = useRef(false);
   const fiveMinWarningRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastAppliedControlRef = useRef<string | null>(null);
+  const didLeaveCallRef = useRef(false);
 
   const meetingStartTs = meeting
     ? meetingStartTimestamp(meeting.meeting_date, meeting.meeting_time)
@@ -291,6 +296,22 @@ function MeetingRoom({
     }
     setPhase("no_show");
   }, [meeting, noShowFn, cleanupAgora, clearAllTimers]);
+
+  const handleLeaveMeeting = useCallback(async () => {
+    if (didLeaveCallRef.current) return;
+    didLeaveCallRef.current = true;
+    await cleanupAgora();
+    clearAllTimers();
+    if (meeting && !isAdmin) {
+      try {
+        await leaveFn({ data: { id: meeting.id } });
+      } catch {
+        // ignore
+      }
+    }
+    setHasLeft(true);
+    setPhase("left");
+  }, [meeting, leaveFn, cleanupAgora, clearAllTimers, isAdmin]);
 
   const joinAgoraCall = useCallback(
     async (conn: AgoraConnection) => {
@@ -373,9 +394,12 @@ function MeetingRoom({
       const conn = await joinFn({ data: { id: meeting.id, appId: AGORA_APP_ID } });
       await joinAgoraCall({ appId: AGORA_APP_ID, token: conn.token, channelName: conn.channelName });
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "تعذر الانضمام للاجتماع",
-      );
+      const message = err instanceof Error ? err.message : "تعذر الانضمام للاجتماع";
+      setError(message);
+      if (message.includes("المغادرة") || message.includes("العودة")) {
+        setHasLeft(true);
+        setPhase("left");
+      }
     } finally {
       setJoining(false);
     }
@@ -384,6 +408,11 @@ function MeetingRoom({
   useEffect(() => {
     if (!meeting) {
       setPhase("no_meeting");
+      return;
+    }
+
+    if (hasLeft) {
+      setPhase("left");
       return;
     }
 
@@ -410,7 +439,7 @@ function MeetingRoom({
     return () => {
       clearAllTimers();
     };
-  }, [meeting, meetingStartTs, clearAllTimers]);
+  }, [meeting, meetingStartTs, clearAllTimers, hasLeft]);
 
   useEffect(() => {
     const control = (participantControls as MeetingParticipantControl[]).find(
@@ -435,6 +464,17 @@ function MeetingRoom({
     setMuted(!enabled);
   }, [participantControls, participantRole, cleanupAgora, clearAllTimers]);
 
+  useEffect(() => {
+    return () => {
+      if (joinedRef.current && !didLeaveCallRef.current && !isAdmin) {
+        void cleanupAgora();
+        if (meeting) {
+          void leaveFn({ data: { id: meeting.id } }).catch(() => {});
+        }
+      }
+    };
+  }, [cleanupAgora, leaveFn, meeting, isAdmin]);
+
   const toggleMute = useCallback(() => {
     const track = localAudioTrackRef.current as
       | { setEnabled?: (enabled: boolean) => void }
@@ -448,6 +488,13 @@ function MeetingRoom({
   const toggleSpeaker = useCallback(() => {
     setSpeakerOn((prev) => !prev);
   }, []);
+
+  const handleClose = useCallback(() => {
+    if (phase === "active" && !isAdmin && !didLeaveCallRef.current) {
+      void handleLeaveMeeting();
+    }
+    onClose();
+  }, [phase, isAdmin, handleLeaveMeeting, onClose]);
 
   if (phase === "no_meeting") {
     return (
@@ -544,10 +591,34 @@ function MeetingRoom({
     );
   }
 
+  if (phase === "left") {
+    return (
+      <MeetingRoomModal onClose={onClose}>
+        <div className="flex flex-col items-center gap-4 py-8">
+          <div className="grid h-16 w-16 place-items-center rounded-2xl bg-amber-100 text-amber-700">
+            <LogOut className="h-8 w-8" />
+          </div>
+          <h2 className="text-xl font-extrabold">غادرت الاجتماع</h2>
+          <p className="text-center text-sm text-muted-foreground">
+            لقد غادرت هذه الجلسة ولا يمكنك العودة إليها. يرجى التواصل مع
+            الإدارة لإعادة الجدولة إذا لزم الأمر.
+          </p>
+          <button
+            type="button"
+            onClick={onClose}
+            className="mt-2 inline-flex items-center justify-center rounded-xl bg-amber-600 px-6 py-2.5 font-bold text-white transition hover:bg-amber-700"
+          >
+            إغلاق
+          </button>
+        </div>
+      </MeetingRoomModal>
+    );
+  }
+
   if (phase === "countdown") {
     const canJoin = countdownMs <= 0;
     return (
-      <MeetingRoomModal onClose={onClose}>
+      <MeetingRoomModal onClose={handleClose}>
         <div className="flex flex-col items-center gap-4 py-6">
           <div className="grid h-16 w-16 place-items-center rounded-2xl bg-blue-100 text-blue-700">
             <Video className="h-8 w-8" />
@@ -592,6 +663,12 @@ function MeetingRoom({
             </div>
           )}
 
+          {error && !isAdmin && (
+            <div className="rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm font-semibold text-red-800">
+              {error}
+            </div>
+          )}
+
           <button
             type="button"
             onClick={handleJoin}
@@ -622,7 +699,7 @@ function MeetingRoom({
 
   // phase === "active"
   return (
-    <MeetingRoomModal onClose={onClose} fullscreen>
+    <MeetingRoomModal onClose={handleClose} fullscreen>
       {/* Recording notification banner */}
       <div className="flex items-center justify-center gap-2 bg-red-600 px-4 py-2.5 text-white">
         <span className="relative flex h-3 w-3">
@@ -707,6 +784,17 @@ function MeetingRoom({
             )}
           </button>
 
+          {!isAdmin && (
+            <button
+              type="button"
+              onClick={handleLeaveMeeting}
+              className="inline-flex h-14 w-14 items-center justify-center rounded-full bg-amber-600 text-white transition hover:bg-amber-700"
+              aria-label="مغادرة الاجتماع"
+            >
+              <LogOut className="h-6 w-6" />
+            </button>
+          )}
+
           {isAdmin && (
             <button
               type="button"
@@ -722,6 +810,12 @@ function MeetingRoom({
         {isAdmin && (
           <p className="text-xs text-muted-foreground">
             اضغط على الزر الأحمر لإنهاء المكالمة
+          </p>
+        )}
+
+        {!isAdmin && (
+          <p className="text-xs text-muted-foreground">
+            اضغط على زر المغادرة لترك الاجتماع — لا يمكنك العودة بعد المغادرة
           </p>
         )}
       </div>
