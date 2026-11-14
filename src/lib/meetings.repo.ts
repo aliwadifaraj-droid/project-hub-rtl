@@ -30,18 +30,22 @@ export type MeetingParticipantControl = {
 };
 
 let meetingsTableReady: Promise<void> | null = null;
+let participantControlsTableReady: Promise<void> | null = null;
 
 function ensureParticipantControlsTable(): Promise<void> {
-  return db
-    .execute(`CREATE TABLE IF NOT EXISTS meeting_participant_controls (
-      meeting_id TEXT NOT NULL,
-      participant_role TEXT NOT NULL CHECK (participant_role IN ('owner', 'client')),
-      action TEXT NOT NULL CHECK (action IN ('mute', 'unmute', 'kick')),
-      updated_at TEXT NOT NULL,
-      PRIMARY KEY (meeting_id, participant_role)
-    )`)
-    .then(() => db.execute(`CREATE INDEX IF NOT EXISTS idx_meeting_controls_updated ON meeting_participant_controls(meeting_id, updated_at)`))
-    .then(() => undefined);
+  if (!participantControlsTableReady) {
+    participantControlsTableReady = db
+      .execute(`CREATE TABLE IF NOT EXISTS meeting_participant_controls (
+        meeting_id TEXT NOT NULL,
+        participant_role TEXT NOT NULL CHECK (participant_role IN ('owner', 'client')),
+        action TEXT NOT NULL CHECK (action IN ('mute', 'unmute', 'kick')),
+        updated_at TEXT NOT NULL,
+        PRIMARY KEY (meeting_id, participant_role)
+      )`)
+      .then(() => db.execute(`CREATE INDEX IF NOT EXISTS idx_meeting_controls_updated ON meeting_participant_controls(meeting_id, updated_at)`))
+      .then(() => undefined);
+  }
+  return participantControlsTableReady;
 }
 
 function ensureMeetingsTable(): Promise<void> {
@@ -66,14 +70,6 @@ function ensureMeetingsTable(): Promise<void> {
       .then(() => db.execute(`CREATE INDEX IF NOT EXISTS idx_meetings_owner ON meetings(owner_email)`))
       .then(() => db.execute(`CREATE INDEX IF NOT EXISTS idx_meetings_status ON meetings(status)`))
       .then(() => db.execute(`CREATE INDEX IF NOT EXISTS idx_meetings_date_status ON meetings(meeting_date, status)`))
-      .then(() => db.execute(`CREATE TABLE IF NOT EXISTS meeting_participant_controls (
-        meeting_id TEXT NOT NULL,
-        participant_role TEXT NOT NULL CHECK (participant_role IN ('owner', 'client')),
-        action TEXT NOT NULL CHECK (action IN ('mute', 'unmute', 'kick')),
-        updated_at TEXT NOT NULL,
-        PRIMARY KEY (meeting_id, participant_role)
-      )`))
-      .then(() => db.execute(`CREATE INDEX IF NOT EXISTS idx_meeting_controls_updated ON meeting_participant_controls(meeting_id, updated_at)`))
       .then(() => db.execute(`CREATE TABLE IF NOT EXISTS meeting_participant_departed (
         meeting_id TEXT NOT NULL,
         participant_role TEXT NOT NULL CHECK (participant_role IN ('owner', 'client')),
