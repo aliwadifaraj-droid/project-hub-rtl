@@ -26,6 +26,7 @@ import {
 import { getMyRoles } from "@/lib/admin.functions";
 import { hasAdminRole } from "@/lib/role-label";
 import { meetingStartTimestamp } from "@/lib/meeting-time";
+import type { IAgoraRTCRemoteUser } from "agora-rtc-sdk-ng";
 
 type MeetingRow = {
   id: string;
@@ -322,15 +323,30 @@ function MeetingRoom({
         const client = AgoraRTC.createClient({ mode: "rtc", codec: "vp8" });
         agoraClientRef.current = client;
 
-        client.on("user-published", async () => {
+        client.on("user-joined", () => {
           setParticipants((prev) => prev + 1);
         });
 
-        client.on("user-unpublished", () => {
+        client.on("user-left", () => {
           setParticipants((prev) => Math.max(1, prev - 1));
         });
 
-        await client.join(conn.appId, conn.channelName, conn.token ?? null, 0);
+        client.on(
+          "user-published",
+          async (remoteUser: IAgoraRTCRemoteUser, mediaType: "audio" | "video") => {
+            await client.subscribe(remoteUser, mediaType);
+            if (mediaType === "audio") {
+              remoteUser.audioTrack?.play();
+            }
+          },
+        );
+
+        await client.join(
+          conn.appId,
+          conn.channelName,
+          conn.token ?? null,
+          userRole === "owner" ? 1 : 2,
+        );
 
         const localAudioTrack = await AgoraRTC.createMicrophoneAudioTrack();
         localAudioTrackRef.current = localAudioTrack;
@@ -378,7 +394,7 @@ function MeetingRoom({
         setPhase("countdown");
       }
     },
-    [handleEndCall, handleNoShow, canReportNoShow],
+    [handleEndCall, handleNoShow, canReportNoShow, userRole],
   );
 
   const handleJoin = useCallback(async () => {
