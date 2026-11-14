@@ -707,19 +707,23 @@ function MeetingRoom({
             )}
           </button>
 
-          <button
-            type="button"
-            onClick={handleEndCall}
-            className="inline-flex h-14 w-14 items-center justify-center rounded-full bg-red-600 text-white transition hover:bg-red-700"
-            aria-label="إنهاء المكالمة"
-          >
-            <PhoneOff className="h-6 w-6" />
-          </button>
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={handleEndCall}
+              className="inline-flex h-14 w-14 items-center justify-center rounded-full bg-red-600 text-white transition hover:bg-red-700"
+              aria-label="إنهاء المكالمة"
+            >
+              <PhoneOff className="h-6 w-6" />
+            </button>
+          )}
         </div>
 
-        <p className="text-xs text-muted-foreground">
-          اضغط على الزر الأحمر لإنهاء المكالمة
-        </p>
+        {isAdmin && (
+          <p className="text-xs text-muted-foreground">
+            اضغط على الزر الأحمر لإنهاء المكالمة
+          </p>
+        )}
       </div>
     </MeetingRoomModal>
   );
