@@ -233,5 +233,21 @@ export const setMeetingParticipantControl = createServerFn({ method: "POST" })
     if (meeting.status === "closed" || meeting.status === "no_show") {
       throw new Error("الاجتماع منتهي");
     }
-    return { ok: true };
+    return meetingsRepo.setMeetingParticipantControl(
+      data.id,
+      data.participantRole,
+      data.action,
+    );
+  });
+
+export const getMeetingParticipantControls = createServerFn({ method: "GET" })
+  .middleware([requireAuth])
+  .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const meeting = await meetingsRepo.getMeetingById(data.id);
+    if (!meeting) throw new Error("الاجتماع غير موجود");
+    if (!canAccessMeeting(meeting, context)) {
+      throw new Error("غير مصرح لهذا الاجتماع");
+    }
+    return meetingsRepo.getMeetingParticipantControls(data.id);
   });
