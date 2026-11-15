@@ -29,6 +29,14 @@ export type MeetingParticipantControl = {
   updated_at: string;
 };
 
+type MeetingParticipantControlRow = {
+  meeting_id: string;
+  participant_role: MeetingParticipantRole;
+  muted: number;
+  kicked: number;
+  updated_at: string;
+};
+
 let meetingsTableReady: Promise<void> | null = null;
 let participantControlsTableReady: Promise<void> | null = null;
 
@@ -38,7 +46,8 @@ function ensureParticipantControlsTable(): Promise<void> {
       .execute(`CREATE TABLE IF NOT EXISTS meeting_participant_controls (
         meeting_id TEXT NOT NULL,
         participant_role TEXT NOT NULL CHECK (participant_role IN ('owner', 'client')),
-        action TEXT NOT NULL CHECK (action IN ('mute', 'unmute', 'kick')),
+        muted INTEGER NOT NULL DEFAULT 0,
+        kicked INTEGER NOT NULL DEFAULT 0,
         updated_at TEXT NOT NULL,
         PRIMARY KEY (meeting_id, participant_role)
       )`)
@@ -163,10 +172,12 @@ export async function setMeetingParticipantControl(
   await ensureMeetingsTable();
   await ensureParticipantControlsTable();
   const updatedAt = new Date().toISOString();
+  const muted = action === "mute" ? 1 : 0;
+  const kicked = action === "kick" ? 1 : 0;
   await db.execute(
-    `INSERT OR REPLACE INTO meeting_participant_controls (meeting_id, participant_role, action, updated_at)
-     VALUES (?, ?, ?, ?)`,
-    [meetingId, participantRole, action, updatedAt],
+    `INSERT OR REPLACE INTO meeting_participant_controls (meeting_id, participant_role, muted, kicked, updated_at)
+     VALUES (?, ?, ?, ?, ?)`,
+    [meetingId, participantRole, muted, kicked, updatedAt],
   );
   return { meeting_id: meetingId, participant_role: participantRole, action, updated_at: updatedAt };
 }
@@ -177,13 +188,18 @@ export async function getMeetingParticipantControls(
   await ensureMeetingsTable();
   await ensureParticipantControlsTable();
   const result = await db.execute(
-    `SELECT meeting_id, participant_role, action, updated_at
+    `SELECT meeting_id, participant_role, muted, kicked, updated_at
      FROM meeting_participant_controls
      WHERE meeting_id = ?
      ORDER BY updated_at ASC`,
     [meetingId],
   );
-  return result.rows as unknown as MeetingParticipantControl[];
+  return (result.rows as unknown as MeetingParticipantControlRow[]).map((row) => ({
+    meeting_id: row.meeting_id,
+    participant_role: row.participant_role,
+    action: row.kicked === 1 ? "kick" : row.muted === 1 ? "mute" : "unmute",
+    updated_at: row.updated_at,
+  }));
 }
 
 export async function markParticipantDeparted(
