@@ -42,8 +42,11 @@ function ensureParticipantControlsTable(): Promise<void> {
         updated_at TEXT NOT NULL,
         PRIMARY KEY (meeting_id, participant_role)
       )`)
-      .then(() => db.execute(`CREATE INDEX IF NOT EXISTS idx_meeting_controls_updated ON meeting_participant_controls(meeting_id, updated_at)`))
-      .then(() => undefined);
+      .then(() => undefined)
+      .catch((error: unknown) => {
+        participantControlsTableReady = null;
+        throw error;
+      });
   }
   return participantControlsTableReady;
 }
