@@ -59,7 +59,7 @@ export async function resolveStoredFileUrl(raw: string | null | undefined, expir
     if (!direct.startsWith("http://") && !direct.startsWith("https://")) return direct;
     try {
       const url = new URL(direct);
-      const publicBase = (process.env.R2_PUBLIC_URL || process.env.VITE_R2_PUBLIC_URL || "").replace(/\/+$/, "");
+      const publicBase = (process.env.R2_PUBLIC_URL || "").replace(/\/+$/, "");
       const isR2PublicUrl = publicBase && direct.startsWith(publicBase + "/");
       if (isR2PublicUrl) {
         const key = decodeURIComponent(url.pathname.replace(/^\/+/, ""));

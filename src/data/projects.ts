@@ -39,6 +39,5 @@ export function buildR2Url(coverImage: string | null): string | null {
   const encoded = key.split("/").map(encodeURIComponent).join("/");
   if (publicBase) return `${publicBase}/${encoded}`;
 
-  const bucket = import.meta.env.VITE_R2_BUCKET_NAME || "turso";
-  return `https://${bucket}.r2.dev/${encoded}`;
+  return null;
 }

@@ -1,5 +1,5 @@
 // Cloudflare R2 client — uses aws4fetch (works on Workers/Node/Vercel).
-// Server-only.
+// Server-only. Do not import from client code.
 import { AwsClient } from "aws4fetch";
 
 let _client: AwsClient | null = null;
@@ -8,14 +8,10 @@ function getClient(): AwsClient {
   if (_client) return _client;
   const accessKeyId =
     process.env.R2_ACCESS_KEY_ID ||
-    process.env.R2_ACCESS_KEY ||
-    process.env.VITE_R2_ACCESS_KEY_ID ||
-    process.env.VITE_R2_ACCESS_KEY;
+    process.env.R2_ACCESS_KEY;
   const secretAccessKey =
     process.env.R2_SECRET_ACCESS_KEY ||
-    process.env.R2_SECRET ||
-    process.env.VITE_R2_SECRET_ACCESS_KEY ||
-    process.env.VITE_R2_SECRET;
+    process.env.R2_SECRET;
   if (!accessKeyId || !secretAccessKey) {
     throw new Error("R2 credentials missing (R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY)");
   }
@@ -32,7 +28,6 @@ export function getBucket(): string {
   const b =
     process.env.R2_BUCKET ||
     process.env.R2_BUCKET_NAME ||
-    process.env.VITE_R2_BUCKET ||
     "turso";
   return b;
 }
@@ -40,14 +35,9 @@ export function getBucket(): string {
 export function getEndpoint(): string {
   const e =
     process.env.R2_ENDPOINT ||
-    process.env.VITE_R2_ENDPOINT ||
-    process.env.R2_S3_ENDPOINT ||
-    process.env.VITE_R2_S3_ENDPOINT;
+    process.env.R2_S3_ENDPOINT;
   if (e) return e.replace(/\/+$/, "");
-  const acc =
-    process.env.R2_ACCOUNT_ID ||
-    process.env.VITE_R2_ACCOUNT_ID ||
-    process.env.CF_ACCOUNT_ID;
+  const acc = process.env.R2_ACCOUNT_ID || process.env.CF_ACCOUNT_ID;
   if (acc) return `https://${acc}.r2.cloudflarestorage.com`;
   throw new Error("R2_ENDPOINT or R2_ACCOUNT_ID is not set");
 }
@@ -105,7 +95,7 @@ export async function deleteFromR2(key: string): Promise<void> {
 
 /** Build a public URL for an R2 object key using the bucket's public domain. */
 export function getPublicUrl(key: string): string {
-  const base = (process.env.R2_PUBLIC_URL || process.env.VITE_R2_PUBLIC_URL || "").replace(/\/+$/, "");
+  const base = (process.env.R2_PUBLIC_URL || "").replace(/\/+$/, "");
   if (!base) throw new Error("R2_PUBLIC_URL is not set");
   return `${base}/${key.split("/").map(encodeURIComponent).join("/")}`;
 }
