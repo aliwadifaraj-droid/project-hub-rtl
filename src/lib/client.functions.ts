@@ -340,7 +340,7 @@ export const submitClientOffer = createServerFn({ method: "POST" })
     );
     const offerCount = Number(rowsToObjects<{ cnt: number }>(recentOffers)[0]?.cnt ?? 0);
     if (offerCount >= OFFER_DAILY_LIMIT) {
-      return { ok: false as const, message: "لقد وصلت إلى الحد الأقصى من تقديم العروض اليومي (عرضان في اليوم). حاول غداً." };
+      return { ok: false as const, message: "لقد وصلت إلى الحد الأقصى من تقديم العروض اليومي (عرض في اليوم). حاول غداً." };
     }
 
     await projectsRepo.ensureOffersEnabledColumn();
