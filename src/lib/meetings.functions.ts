@@ -52,7 +52,6 @@ export const createMeeting = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     const results: Array<{ client_email: string; client_name: string; emailed: boolean; emailError: string | null }> = [];
-
     for (const client of data.clients) {
       const row = await meetingsRepo.insertMeeting({
         owner_email: data.owner_email,
@@ -63,7 +62,6 @@ export const createMeeting = createServerFn({ method: "POST" })
         meeting_time: data.meeting_time,
         duration_minutes: data.duration_minutes,
       });
-
       const subject = `دعوة لحضور اجتماع — ${data.meeting_date} ${data.meeting_time}`;
       let emailed = false;
       let emailError: string | null = null;
@@ -87,7 +85,6 @@ export const createMeeting = createServerFn({ method: "POST" })
         console.error("Failed to send meeting email to", client.email, e);
         emailError = e instanceof Error ? e.message : "تعذّر تجهيز الإيميل";
       }
-
       try {
         const ownerHtml = await render(
           MeetingInvitationEmail({
@@ -109,7 +106,6 @@ export const createMeeting = createServerFn({ method: "POST" })
       } catch (e) {
         console.error("Failed to send meeting email to owner", data.owner_email, e);
       }
-
       results.push({
         client_email: row.client_email,
         client_name: row.client_name,
@@ -117,7 +113,6 @@ export const createMeeting = createServerFn({ method: "POST" })
         emailError,
       });
     }
-
     return { created: results.length, results };
   });
 
@@ -166,13 +161,6 @@ export const joinMeeting = createServerFn({ method: "POST" })
     if (meeting.status === "closed" || meeting.status === "no_show") {
       throw new Error("الاجتماع منتهي");
     }
-    const role = resolveParticipantRole(meeting, context);
-    if (role) {
-      const departed = await meetingsRepo.hasParticipantDeparted(data.id, role);
-      if (departed) {
-        throw new Error("لا يمكنك العودة إلى الاجتماع بعد المغادرة");
-      }
-    }
     const agoraSettings = await readAgoraSettings();
     const appCertificate =
       agoraSettings.appCertificate || process.env.AGORA_APP_CERTIFICATE?.trim() || null;
@@ -210,7 +198,6 @@ export const reportMeetingNoShow = createServerFn({ method: "POST" })
       return { ok: true, alreadyClosed: true };
     }
     await meetingsRepo.markMeetingNoShow(data.id);
-
     let emailed = false;
     try {
       const html = await render(
@@ -230,7 +217,6 @@ export const reportMeetingNoShow = createServerFn({ method: "POST" })
     } catch (e) {
       console.error("Failed to send no-show email", e);
     }
-
     return { ok: true, emailed };
   });
 
@@ -251,36 +237,9 @@ export const setMeetingParticipantControl = createServerFn({ method: "POST" })
     if (meeting.status === "closed" || meeting.status === "no_show") {
       throw new Error("الاجتماع منتهي");
     }
-    return meetingsRepo.setMeetingParticipantControl(
+    return await meetingsRepo.setMeetingParticipantControl(
       data.id,
       data.participantRole,
       data.action,
     );
-  });
-
-export const getMeetingParticipantControls = createServerFn({ method: "GET" })
-  .middleware([requireAuth])
-  .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
-  .handler(async ({ data, context }) => {
-    const meeting = await meetingsRepo.getMeetingById(data.id);
-    if (!meeting) throw new Error("الاجتماع غير موجود");
-    if (!canAccessMeeting(meeting, context)) {
-      throw new Error("غير مصرح لهذا الاجتماع");
-    }
-    return meetingsRepo.getMeetingParticipantControls(data.id);
-  });
-
-export const leaveMeeting = createServerFn({ method: "POST" })
-  .middleware([requireAuth])
-  .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
-  .handler(async ({ data, context }) => {
-    const meeting = await meetingsRepo.getMeetingById(data.id);
-    if (!meeting) throw new Error("الاجتماع غير موجود");
-    if (!canAccessMeeting(meeting, context)) {
-      throw new Error("غير مصرح لهذا الاجتماع");
-    }
-    const role = resolveParticipantRole(meeting, context);
-    if (!role) return { ok: true };
-    await meetingsRepo.markParticipantDeparted(data.id, role);
-    return { ok: true };
   });
