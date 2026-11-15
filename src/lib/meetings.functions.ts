@@ -25,6 +25,17 @@ function canAccessMeeting(
   return meeting.client_email.toLowerCase() === email || meeting.owner_email.toLowerCase() === email;
 }
 
+function resolveParticipantRole(
+  meeting: { client_email: string; owner_email: string },
+  context: { email: string; roles?: readonly string[] },
+): "owner" | "client" | null {
+  if (context.roles?.includes("admin")) return null;
+  const email = context.email.toLowerCase();
+  if (meeting.owner_email.toLowerCase() === email) return "owner";
+  if (meeting.client_email.toLowerCase() === email) return "client";
+  return null;
+}
+
 export const createMeeting = createServerFn({ method: "POST" })
   .middleware([requireAdmin])
   .inputValidator((d: unknown) =>
@@ -155,6 +166,13 @@ export const joinMeeting = createServerFn({ method: "POST" })
     if (meeting.status === "closed" || meeting.status === "no_show") {
       throw new Error("الاجتماع منتهي");
     }
+    const role = resolveParticipantRole(meeting, context);
+    if (role) {
+      const departed = await meetingsRepo.hasParticipantDeparted(data.id, role);
+      if (departed) {
+        throw new Error("لا يمكنك العودة إلى الاجتماع بعد المغادرة");
+      }
+    }
     const agoraSettings = await readAgoraSettings();
     const appCertificate =
       agoraSettings.appCertificate || process.env.AGORA_APP_CERTIFICATE?.trim() || null;
@@ -233,5 +251,36 @@ export const setMeetingParticipantControl = createServerFn({ method: "POST" })
     if (meeting.status === "closed" || meeting.status === "no_show") {
       throw new Error("الاجتماع منتهي");
     }
+    return meetingsRepo.setMeetingParticipantControl(
+      data.id,
+      data.participantRole,
+      data.action,
+    );
+  });
+
+export const getMeetingParticipantControls = createServerFn({ method: "GET" })
+  .middleware([requireAuth])
+  .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const meeting = await meetingsRepo.getMeetingById(data.id);
+    if (!meeting) throw new Error("الاجتماع غير موجود");
+    if (!canAccessMeeting(meeting, context)) {
+      throw new Error("غير مصرح لهذا الاجتماع");
+    }
+    return meetingsRepo.getMeetingParticipantControls(data.id);
+  });
+
+export const leaveMeeting = createServerFn({ method: "POST" })
+  .middleware([requireAuth])
+  .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const meeting = await meetingsRepo.getMeetingById(data.id);
+    if (!meeting) throw new Error("الاجتماع غير موجود");
+    if (!canAccessMeeting(meeting, context)) {
+      throw new Error("غير مصرح لهذا الاجتماع");
+    }
+    const role = resolveParticipantRole(meeting, context);
+    if (!role) return { ok: true };
+    await meetingsRepo.markParticipantDeparted(data.id, role);
     return { ok: true };
   });

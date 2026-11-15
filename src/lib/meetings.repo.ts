@@ -20,7 +20,36 @@ export type MeetingRow = MeetingInput & {
   closed_at: string | null;
 };
 
+export type MeetingParticipantRole = "owner" | "client";
+export type MeetingParticipantAction = "mute" | "unmute" | "kick";
+export type MeetingParticipantControl = {
+  meeting_id: string;
+  participant_role: MeetingParticipantRole;
+  action: MeetingParticipantAction;
+  updated_at: string;
+};
+
 let meetingsTableReady: Promise<void> | null = null;
+let participantControlsTableReady: Promise<void> | null = null;
+
+function ensureParticipantControlsTable(): Promise<void> {
+  if (!participantControlsTableReady) {
+    participantControlsTableReady = db
+      .execute(`CREATE TABLE IF NOT EXISTS meeting_participant_controls (
+        meeting_id TEXT NOT NULL,
+        participant_role TEXT NOT NULL CHECK (participant_role IN ('owner', 'client')),
+        action TEXT NOT NULL CHECK (action IN ('mute', 'unmute', 'kick')),
+        updated_at TEXT NOT NULL,
+        PRIMARY KEY (meeting_id, participant_role)
+      )`)
+      .then(() => undefined)
+      .catch((error: unknown) => {
+        participantControlsTableReady = null;
+        throw error;
+      });
+  }
+  return participantControlsTableReady;
+}
 
 function ensureMeetingsTable(): Promise<void> {
   if (!meetingsTableReady) {
@@ -44,6 +73,12 @@ function ensureMeetingsTable(): Promise<void> {
       .then(() => db.execute(`CREATE INDEX IF NOT EXISTS idx_meetings_owner ON meetings(owner_email)`))
       .then(() => db.execute(`CREATE INDEX IF NOT EXISTS idx_meetings_status ON meetings(status)`))
       .then(() => db.execute(`CREATE INDEX IF NOT EXISTS idx_meetings_date_status ON meetings(meeting_date, status)`))
+      .then(() => db.execute(`CREATE TABLE IF NOT EXISTS meeting_participant_departed (
+        meeting_id TEXT NOT NULL,
+        participant_role TEXT NOT NULL CHECK (participant_role IN ('owner', 'client')),
+        departed_at TEXT NOT NULL,
+        PRIMARY KEY (meeting_id, participant_role)
+      )`))
       .then(() => undefined);
   }
   return meetingsTableReady;
@@ -118,4 +153,63 @@ export async function markMeetingNoShow(id: string): Promise<void> {
     `UPDATE meetings SET status = 'no_show', closed_at = ? WHERE id = ? AND status IN ('scheduled', 'active')`,
     [new Date().toISOString(), id],
   );
+}
+
+export async function setMeetingParticipantControl(
+  meetingId: string,
+  participantRole: MeetingParticipantRole,
+  action: MeetingParticipantAction,
+): Promise<MeetingParticipantControl> {
+  await ensureMeetingsTable();
+  await ensureParticipantControlsTable();
+  const updatedAt = new Date().toISOString();
+  await db.execute(
+    `INSERT OR REPLACE INTO meeting_participant_controls (meeting_id, participant_role, action, updated_at)
+     VALUES (?, ?, ?, ?)`,
+    [meetingId, participantRole, action, updatedAt],
+  );
+  return { meeting_id: meetingId, participant_role: participantRole, action, updated_at: updatedAt };
+}
+
+export async function getMeetingParticipantControls(
+  meetingId: string,
+): Promise<MeetingParticipantControl[]> {
+  await ensureMeetingsTable();
+  await ensureParticipantControlsTable();
+  const result = await db.execute(
+    `SELECT meeting_id, participant_role, action, updated_at
+     FROM meeting_participant_controls
+     WHERE meeting_id = ?
+     ORDER BY updated_at ASC`,
+    [meetingId],
+  );
+  return result.rows as unknown as MeetingParticipantControl[];
+}
+
+export async function markParticipantDeparted(
+  meetingId: string,
+  participantRole: MeetingParticipantRole,
+): Promise<void> {
+  await ensureMeetingsTable();
+  const departedAt = new Date().toISOString();
+  await db.execute(
+    `INSERT INTO meeting_participant_departed (meeting_id, participant_role, departed_at)
+     VALUES (?, ?, ?)
+     ON CONFLICT(meeting_id, participant_role) DO UPDATE SET departed_at = excluded.departed_at`,
+    [meetingId, participantRole, departedAt],
+  );
+}
+
+export async function hasParticipantDeparted(
+  meetingId: string,
+  participantRole: MeetingParticipantRole,
+): Promise<boolean> {
+  await ensureMeetingsTable();
+  const result = await db.execute(
+    `SELECT 1 FROM meeting_participant_departed
+     WHERE meeting_id = ? AND participant_role = ?
+     LIMIT 1`,
+    [meetingId, participantRole],
+  );
+  return (result.rows as unknown as { "1": unknown }[]).length > 0;
 }

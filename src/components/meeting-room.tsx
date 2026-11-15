@@ -13,16 +13,20 @@ import {
   Clock,
   X,
   Volume2,
+  LogOut,
 } from "lucide-react";
 import {
   listMyUpcomingMeetings,
   joinMeeting,
   closeMeeting,
   reportMeetingNoShow,
+  getMeetingParticipantControls,
+  leaveMeeting,
 } from "@/lib/meetings.functions";
 import { getMyRoles } from "@/lib/admin.functions";
 import { hasAdminRole } from "@/lib/role-label";
 import { meetingStartTimestamp } from "@/lib/meeting-time";
+import type { IAgoraRTCRemoteUser } from "agora-rtc-sdk-ng";
 
 type MeetingRow = {
   id: string;
@@ -43,6 +47,12 @@ type AgoraConnection = {
   appId: string;
   token: string | null;
   channelName: string;
+};
+
+type MeetingParticipantControl = {
+  participant_role: "owner" | "client";
+  action: "mute" | "unmute" | "kick";
+  updated_at: string;
 };
 
 const NO_SHOW_TIMEOUT_MS = 10 * 60 * 1000;
@@ -180,6 +190,7 @@ function MeetingRoom({
   const joinFn = useServerFn(joinMeeting);
   const closeFn = useServerFn(closeMeeting);
   const noShowFn = useServerFn(reportMeetingNoShow);
+  const leaveFn = useServerFn(leaveMeeting);
   const getRolesFn = useServerFn(getMyRoles);
 
   const { data: roles } = useQuery({
@@ -187,9 +198,10 @@ function MeetingRoom({
     queryFn: () => getRolesFn(),
   });
   const isAdmin = hasAdminRole(roles);
+  const participantRole = userRole === "owner" ? "owner" : "client";
 
   const [phase, setPhase] = useState<
-    "waiting" | "countdown" | "active" | "ended" | "no_show" | "closed" | "no_meeting"
+    "waiting" | "countdown" | "active" | "ended" | "no_show" | "closed" | "no_meeting" | "left"
   >(meeting ? "countdown" : "no_meeting");
   const [countdownMs, setCountdownMs] = useState(0);
   const [callDurationMs, setCallDurationMs] = useState(0);
@@ -199,6 +211,14 @@ function MeetingRoom({
   const [error, setError] = useState<string | null>(null);
   const [joining, setJoining] = useState(false);
   const [showFiveMinWarning, setShowFiveMinWarning] = useState(false);
+  const [hasLeft, setHasLeft] = useState(false);
+
+  const { data: participantControls = [] } = useQuery({
+    queryKey: ["meeting-participant-controls", meeting?.id, participantRole],
+    queryFn: () => getMeetingParticipantControls({ data: { id: meeting!.id } }),
+    enabled: Boolean(meeting && phase === "active"),
+    refetchInterval: 1500,
+  });
 
   const countdownRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const callTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -207,6 +227,9 @@ function MeetingRoom({
   const localAudioTrackRef = useRef<unknown>(null);
   const joinedRef = useRef(false);
   const fiveMinWarningRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastAppliedControlRef = useRef<string | null>(null);
+  const didLeaveCallRef = useRef(false);
+  const endCallRequestedRef = useRef(false);
 
   const meetingStartTs = meeting
     ? meetingStartTimestamp(meeting.meeting_date, meeting.meeting_time)
@@ -252,6 +275,8 @@ function MeetingRoom({
   }, []);
 
   const handleEndCall = useCallback(async () => {
+    if (endCallRequestedRef.current) return;
+    endCallRequestedRef.current = true;
     await cleanupAgora();
     clearAllTimers();
     if (meeting) {
@@ -276,6 +301,22 @@ function MeetingRoom({
     setPhase("no_show");
   }, [meeting, noShowFn, cleanupAgora, clearAllTimers]);
 
+  const handleLeaveMeeting = useCallback(async () => {
+    if (didLeaveCallRef.current) return;
+    didLeaveCallRef.current = true;
+    await cleanupAgora();
+    clearAllTimers();
+    if (meeting && !isAdmin) {
+      try {
+        await leaveFn({ data: { id: meeting.id } });
+      } catch {
+        // ignore
+      }
+    }
+    setHasLeft(true);
+    setPhase("left");
+  }, [meeting, leaveFn, cleanupAgora, clearAllTimers, isAdmin]);
+
   const joinAgoraCall = useCallback(
     async (conn: AgoraConnection) => {
       try {
@@ -285,36 +326,56 @@ function MeetingRoom({
         const client = AgoraRTC.createClient({ mode: "rtc", codec: "vp8" });
         agoraClientRef.current = client;
 
-        client.on("user-published", async () => {
+        client.on("user-joined", () => {
           setParticipants((prev) => prev + 1);
         });
 
-        client.on("user-unpublished", () => {
+        client.on("user-left", () => {
           setParticipants((prev) => Math.max(1, prev - 1));
         });
 
-        await client.join(conn.appId, conn.channelName, conn.token ?? null, 0);
+        client.on(
+          "user-published",
+          async (remoteUser: IAgoraRTCRemoteUser, mediaType: "audio" | "video") => {
+            await client.subscribe(remoteUser, mediaType);
+            if (mediaType === "audio") {
+              remoteUser.audioTrack?.play();
+            }
+          },
+        );
+
+        await client.join(
+          conn.appId,
+          conn.channelName,
+          conn.token ?? null,
+          userRole === "owner" ? 1 : 2,
+        );
 
         const localAudioTrack = await AgoraRTC.createMicrophoneAudioTrack();
         localAudioTrackRef.current = localAudioTrack;
         await client.publish([localAudioTrack]);
 
         joinedRef.current = true;
+        endCallRequestedRef.current = false;
         setPhase("active");
         setCallDurationMs(0);
 
-        const durationMs = meeting?.duration_minutes ? meeting.duration_minutes * 60 * 1000 : null;
+        const durationMs = meeting?.duration_minutes
+          ? meeting.duration_minutes * 60 * 1000
+          : null;
 
-        if (durationMs) {
+        if (durationMs && Number.isFinite(durationMs) && durationMs > 0) {
+          const startedAt = Date.now();
           callTimerRef.current = setInterval(() => {
-            setCallDurationMs((prev) => {
-              const next = prev + 1000;
-              if (next >= durationMs) {
-                void handleEndCall();
-                return prev;
+            const elapsed = Date.now() - startedAt;
+            setCallDurationMs(elapsed);
+            if (elapsed >= durationMs) {
+              if (callTimerRef.current) {
+                clearInterval(callTimerRef.current);
+                callTimerRef.current = null;
               }
-              return next;
-            });
+              void handleEndCall();
+            }
           }, 1000);
 
           const warnDelay = durationMs - FIVE_MINUTES_MS;
@@ -341,7 +402,7 @@ function MeetingRoom({
         setPhase("countdown");
       }
     },
-    [handleEndCall, handleNoShow, canReportNoShow],
+    [handleEndCall, handleNoShow, canReportNoShow, userRole],
   );
 
   const handleJoin = useCallback(async () => {
@@ -357,9 +418,12 @@ function MeetingRoom({
       const conn = await joinFn({ data: { id: meeting.id, appId: AGORA_APP_ID } });
       await joinAgoraCall({ appId: AGORA_APP_ID, token: conn.token, channelName: conn.channelName });
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "تعذر الانضمام للاجتماع",
-      );
+      const message = err instanceof Error ? err.message : "تعذر الانضمام للاجتماع";
+      setError(message);
+      if (message.includes("المغادرة") || message.includes("العودة")) {
+        setHasLeft(true);
+        setPhase("left");
+      }
     } finally {
       setJoining(false);
     }
@@ -371,12 +435,20 @@ function MeetingRoom({
       return;
     }
 
+    if (hasLeft) {
+      setPhase("left");
+      return;
+    }
+
     const now = Date.now();
     const startTs = meetingStartTs;
 
-    if (meeting.status === "active") {
-      setPhase("countdown");
-    }
+    setPhase((prev) => {
+      if (prev === "active") return prev;
+      if (prev === "ended" || prev === "no_show" || prev === "closed" || prev === "left") return prev;
+      if (meeting.status === "active") return "countdown";
+      return prev;
+    });
 
     countdownRef.current = setInterval(() => {
       const currentNow = Date.now();
@@ -394,14 +466,42 @@ function MeetingRoom({
     return () => {
       clearAllTimers();
     };
-  }, [meeting, meetingStartTs, clearAllTimers]);
+  }, [meeting?.id, meeting?.status, meetingStartTs, clearAllTimers, hasLeft]);
 
   useEffect(() => {
-    return () => {
+    const control = (participantControls as MeetingParticipantControl[]).find(
+      (item) => item.participant_role === participantRole,
+    );
+    if (!control || control.updated_at === lastAppliedControlRef.current) return;
+    lastAppliedControlRef.current = control.updated_at;
+
+    if (control.action === "kick") {
       void cleanupAgora();
       clearAllTimers();
+      setError("تم إخراجك من الاجتماع بواسطة المشرف");
+      setPhase("closed");
+      return;
+    }
+
+    const track = localAudioTrackRef.current as
+      | { setEnabled?: (enabled: boolean) => void }
+      | null;
+    const enabled = control.action === "unmute";
+    track?.setEnabled?.(enabled);
+    setMuted(!enabled);
+  }, [participantControls, participantRole, cleanupAgora, clearAllTimers]);
+
+  useEffect(() => {
+    const meetingId = meeting?.id;
+    return () => {
+      if (joinedRef.current && !didLeaveCallRef.current && !isAdmin) {
+        void cleanupAgora();
+        if (meetingId) {
+          void leaveFn({ data: { id: meetingId } }).catch(() => {});
+        }
+      }
     };
-  }, [cleanupAgora, clearAllTimers]);
+  }, [cleanupAgora, leaveFn, meeting?.id, isAdmin]);
 
   const toggleMute = useCallback(() => {
     const track = localAudioTrackRef.current as
@@ -416,6 +516,13 @@ function MeetingRoom({
   const toggleSpeaker = useCallback(() => {
     setSpeakerOn((prev) => !prev);
   }, []);
+
+  const handleClose = useCallback(() => {
+    if (phase === "active" && !isAdmin && !didLeaveCallRef.current) {
+      void handleLeaveMeeting();
+    }
+    onClose();
+  }, [phase, isAdmin, handleLeaveMeeting, onClose]);
 
   if (phase === "no_meeting") {
     return (
@@ -512,10 +619,34 @@ function MeetingRoom({
     );
   }
 
+  if (phase === "left") {
+    return (
+      <MeetingRoomModal onClose={onClose}>
+        <div className="flex flex-col items-center gap-4 py-8">
+          <div className="grid h-16 w-16 place-items-center rounded-2xl bg-amber-100 text-amber-700">
+            <LogOut className="h-8 w-8" />
+          </div>
+          <h2 className="text-xl font-extrabold">غادرت الاجتماع</h2>
+          <p className="text-center text-sm text-muted-foreground">
+            لقد غادرت هذه الجلسة ولا يمكنك العودة إليها. يرجى التواصل مع
+            الإدارة لإعادة الجدولة إذا لزم الأمر.
+          </p>
+          <button
+            type="button"
+            onClick={onClose}
+            className="mt-2 inline-flex items-center justify-center rounded-xl bg-amber-600 px-6 py-2.5 font-bold text-white transition hover:bg-amber-700"
+          >
+            إغلاق
+          </button>
+        </div>
+      </MeetingRoomModal>
+    );
+  }
+
   if (phase === "countdown") {
     const canJoin = countdownMs <= 0;
     return (
-      <MeetingRoomModal onClose={onClose}>
+      <MeetingRoomModal onClose={handleClose}>
         <div className="flex flex-col items-center gap-4 py-6">
           <div className="grid h-16 w-16 place-items-center rounded-2xl bg-blue-100 text-blue-700">
             <Video className="h-8 w-8" />
@@ -560,6 +691,12 @@ function MeetingRoom({
             </div>
           )}
 
+          {error && !isAdmin && (
+            <div className="rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm font-semibold text-red-800">
+              {error}
+            </div>
+          )}
+
           <button
             type="button"
             onClick={handleJoin}
@@ -590,7 +727,7 @@ function MeetingRoom({
 
   // phase === "active"
   return (
-    <MeetingRoomModal onClose={onClose} fullscreen>
+    <MeetingRoomModal onClose={handleClose} fullscreen>
       {/* Recording notification banner */}
       <div className="flex items-center justify-center gap-2 bg-red-600 px-4 py-2.5 text-white">
         <span className="relative flex h-3 w-3">
@@ -675,19 +812,40 @@ function MeetingRoom({
             )}
           </button>
 
-          <button
-            type="button"
-            onClick={handleEndCall}
-            className="inline-flex h-14 w-14 items-center justify-center rounded-full bg-red-600 text-white transition hover:bg-red-700"
-            aria-label="إنهاء المكالمة"
-          >
-            <PhoneOff className="h-6 w-6" />
-          </button>
+          {!isAdmin && (
+            <button
+              type="button"
+              onClick={handleLeaveMeeting}
+              className="inline-flex h-14 w-14 items-center justify-center rounded-full bg-amber-600 text-white transition hover:bg-amber-700"
+              aria-label="مغادرة الاجتماع"
+            >
+              <LogOut className="h-6 w-6" />
+            </button>
+          )}
+
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={handleEndCall}
+              className="inline-flex h-14 w-14 items-center justify-center rounded-full bg-red-600 text-white transition hover:bg-red-700"
+              aria-label="إنهاء المكالمة"
+            >
+              <PhoneOff className="h-6 w-6" />
+            </button>
+          )}
         </div>
 
-        <p className="text-xs text-muted-foreground">
-          اضغط على الزر الأحمر لإنهاء المكالمة
-        </p>
+        {isAdmin && (
+          <p className="text-xs text-muted-foreground">
+            اضغط على الزر الأحمر لإنهاء المكالمة
+          </p>
+        )}
+
+        {!isAdmin && (
+          <p className="text-xs text-muted-foreground">
+            اضغط على زر المغادرة لترك الاجتماع — لا يمكنك العودة بعد المغادرة
+          </p>
+        )}
       </div>
     </MeetingRoomModal>
   );
