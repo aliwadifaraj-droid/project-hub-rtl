@@ -46,7 +46,7 @@ const SIGNUP_MAX_ATTEMPTS = 3;
 const SIGNUP_WINDOW_MS = 60 * 60 * 1000; // 1 hour
 const SIGNUP_LOCKOUT_MS = 60 * 60 * 1000; // 1 hour
 
-const OFFER_DAILY_LIMIT = 2;
+const OFFER_DAILY_LIMIT = 1;
 const OFFER_WINDOW_MS = 24 * 60 * 60 * 1000; // 24 hours
 
 function loginRateKey(email: string): string {
