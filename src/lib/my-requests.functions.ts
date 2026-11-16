@@ -7,8 +7,8 @@ import { sendResendEmail } from "./resend-send.server";
 const emailSchema = z.string().trim().email().max(200).transform((value) => value.toLowerCase());
 const sessionSchema = z.string().uuid();
 const OTP_TTL_MINUTES = 5;
-const OTP_MAX_ATTEMPTS = 5;
-const OTP_BLOCK_MINUTES = 15;
+const OTP_MAX_ATTEMPTS = 3;
+const OTP_BLOCK_MINUTES = 60;
 const OTP_SEND_WINDOW_MINUTES = 10;
 const OTP_MAX_SENDS = 3;
 
