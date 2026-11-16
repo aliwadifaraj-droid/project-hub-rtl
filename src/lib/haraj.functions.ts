@@ -37,9 +37,12 @@ export const signInTeacher = createServerFn({ method: "POST" })
     if (!teacher || !(await verifyPassword(data.password, teacher.password_hash))) {
       throw new Error("بيانات الدخول غير صحيحة");
     }
+    const market = await harajRepo.findTeacherByEmail(data.email);
+    if (market?.status === "banned") {
+      throw new Error("تم حظر هذا الحساب من قبل الإدارة");
+    }
     const token = await signSessionToken({ sub: teacher.id, email: teacher.email, roles: ["teacher"] });
     setSessionCookie(token);
-    const market = await harajRepo.findTeacherByEmail(data.email);
     return { ok: true, name: market?.full_name ?? "" };
   });
 
@@ -49,11 +52,17 @@ async function withRegistrationDate<T extends { email: string; created_at: strin
   return { ...teacher, created_at: login?.created_at ?? "" };
 }
 
+async function requireActiveTeacher(email: string): Promise<{ id: string; full_name: string }> {
+  const teacher = await harajRepo.findTeacherByEmail(email);
+  if (!teacher) throw new Error("لم يتم العثور على بيانات التسجيل");
+  if (teacher.status === "banned") throw new Error("تم حظر هذا الحساب من قبل الإدارة");
+  return teacher;
+}
+
 export const getMyTeacherProfile = createServerFn({ method: "GET" })
   .middleware([requireAuth])
   .handler(async ({ context }) => {
-    const teacher = await harajRepo.findTeacherByEmail(context.email);
-    if (!teacher) throw new Error("لم يتم العثور على بيانات التسجيل");
+    const teacher = await requireActiveTeacher(context.email);
     return withRegistrationDate(teacher);
   });
 
@@ -180,8 +189,7 @@ function getInterestBlockReason(offerCity: string, subscriptionCity: string | nu
 export const getMyHarajOffers = createServerFn({ method: "GET" })
   .middleware([requireAuth])
   .handler(async ({ context }) => {
-    const teacher = await harajRepo.findTeacherByEmail(context.email);
-    if (!teacher) throw new Error("لم يتم العثور على بيانات التسجيل");
+    await requireActiveTeacher(context.email);
     const subscriptionCity = await getTeacherSubscriptionCity(context.email);
     const offers = await harajRepo.listActiveHarajOffers();
     const result = await Promise.all(
@@ -211,8 +219,7 @@ export const getMyHarajOffers = createServerFn({ method: "GET" })
 export const getMyHarajTasks = createServerFn({ method: "GET" })
   .middleware([requireAuth])
   .handler(async ({ context }) => {
-    const teacher = await harajRepo.findTeacherByEmail(context.email);
-    if (!teacher) throw new Error("لم يتم العثور على بيانات التسجيل");
+    const teacher = await requireActiveTeacher(context.email);
     const offers = await harajRepo.listAssignedOffersForTeacher(teacher.id);
     const result = await Promise.all(
       offers.map(async (o) => {
@@ -233,8 +240,7 @@ export const expressHarajInterest = createServerFn({ method: "POST" })
   .middleware([requireAuth])
   .inputValidator((d: unknown) => interestSchema.parse(d))
   .handler(async ({ data, context }) => {
-    const teacher = await harajRepo.findTeacherByEmail(context.email);
-    if (!teacher) throw new Error("لم يتم العثور على بيانات التسجيل");
+    const teacher = await requireActiveTeacher(context.email);
     const offer = await harajRepo.getHarajOfferById(data.offer_id);
     if (!offer) throw new Error("العرض غير موجود");
     if (offer.status !== "active") throw new Error("هذا العرض لم يعد متاحاً");
