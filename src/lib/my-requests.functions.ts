@@ -19,12 +19,13 @@ export const requestMyRequestsOtp = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const email = data.email;
     const rows = await requestsRepo.searchRequestsByEmail(email);
-    if (rows.length === 0) return { accepted: true };
+    if (rows.length === 0) return { accepted: false, reason: "not_found" as const };
 
-    const blocked = await otpRepo.isBlocked(email);
+    if (await otpRepo.isBlocked(email)) return { accepted: false, reason: "blocked" as const };
+
     const sentSince = new Date(Date.now() - OTP_SEND_WINDOW_MINUTES * 60 * 1000).toISOString();
     const sentCount = await otpRepo.countCodesSentSince(email, sentSince);
-    if (blocked || sentCount >= OTP_MAX_SENDS) return { accepted: true };
+    if (sentCount >= OTP_MAX_SENDS) return { accepted: false, reason: "rate_limited" as const };
 
     const code = String(Math.floor(100000 + Math.random() * 900000));
     await otpRepo.createCode(email, code, data.sessionId);
@@ -35,7 +36,7 @@ export const requestMyRequestsOtp = createServerFn({ method: "POST" })
       html: `<div dir="rtl" style="font-family:Arial,sans-serif;line-height:1.8"><h2>رمز التحقق</h2><p>استخدم الرمز التالي لعرض طلباتك:</p><p style="font-size:30px;font-weight:700;letter-spacing:8px">${code}</p><p>ينتهي الرمز خلال ${OTP_TTL_MINUTES} دقائق ويمكن استخدامه مرة واحدة فقط.</p></div>`,
     });
 
-    return { accepted: true };
+    return { accepted: true, reason: "sent" as const };
   });
 
 export const verifyMyRequestsOtp = createServerFn({ method: "POST" })
@@ -46,9 +47,9 @@ export const verifyMyRequestsOtp = createServerFn({ method: "POST" })
     const otp = await otpRepo.findLatestByChat(data.sessionId);
     const now = Date.now();
     if (!otp || otp.email.toLowerCase() !== data.email || new Date(otp.expires_at).getTime() <= now) {
-      return { valid: false, rows: [] };
+      return { valid: false, reason: "expired" as const, rows: [] };
     }
-    if (await otpRepo.isBlocked(data.email)) return { valid: false, rows: [] };
+    if (await otpRepo.isBlocked(data.email)) return { valid: false, reason: "blocked" as const, rows: [] };
 
     if (otp.code !== data.code) {
       const attempts = await otpRepo.incrementAttempts(data.email);
@@ -57,14 +58,16 @@ export const verifyMyRequestsOtp = createServerFn({ method: "POST" })
           data.email,
           new Date(now + OTP_BLOCK_MINUTES * 60 * 1000).toISOString(),
         );
+        return { valid: false, reason: "blocked" as const, rows: [] };
       }
-      return { valid: false, rows: [] };
+      return { valid: false, reason: "invalid" as const, rows: [] };
     }
 
     await otpRepo.deleteCode(data.email);
     const rows = await requestsRepo.searchRequestsByEmail(data.email);
     return {
       valid: true,
+      reason: "verified" as const,
       rows: rows.map((row) => ({
         id: row.id,
         company_name: row.company_name,

@@ -35,6 +35,7 @@ function MyRequests() {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [codeSent, setCodeSent] = useState(false);
+  const [locked, setLocked] = useState(false);
   const [message, setMessage] = useState("");
 
   async function onRequestCode(e: React.FormEvent) {
@@ -42,9 +43,19 @@ function MyRequests() {
     setLoading(true);
     setMessage("");
     try {
-      await requestCode({ data: { email: email.trim(), sessionId } });
+      const result = await requestCode({ data: { email: email.trim(), sessionId } });
+      if (!result.accepted) {
+        setMessage(
+          result.reason === "not_found"
+            ? "لا يوجد طلب مرتبط بهذا البريد الإلكتروني. تأكد من البريد وحاول مرة أخرى."
+            : result.reason === "blocked"
+              ? "تم إيقاف المحاولات مؤقتًا. حاول لاحقًا."
+              : "تم تجاوز حد إرسال الرموز. حاول لاحقًا.",
+        );
+        return;
+      }
       setCodeSent(true);
-      setMessage("إذا كان البريد مرتبطًا بطلب، سيصلك رمز التحقق عليه خلال 5 دقائق.");
+      setMessage("سيصلك رمز التحقق على البريد المسجل خلال 5 دقائق.");
     } catch {
       setMessage("تعذر إرسال الرمز الآن. حاول مرة أخرى.");
     } finally {
@@ -59,7 +70,15 @@ function MyRequests() {
     try {
       const result = await verifyCode({ data: { email: email.trim(), code, sessionId } });
       if (!result.valid) {
-        setMessage("الرمز غير صحيح أو انتهت صلاحيته.");
+        if (result.reason === "blocked") {
+          setLocked(true);
+          setMessage("تم إيقاف المحاولات مؤقتًا بعد تجاوز عدد المحاولات المسموح. حاول لاحقًا.");
+        } else if (result.reason === "expired") {
+          setCodeSent(false);
+          setMessage("انتهت صلاحية الرمز. اطلب رمزًا جديدًا.");
+        } else {
+          setMessage("رمز التحقق غير صحيح.");
+        }
         return;
       }
       setRows(result.rows as Row[]);
@@ -110,11 +129,12 @@ function MyRequests() {
                     maxLength={6}
                     required
                     value={code}
+                    disabled={locked}
                     onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
                     placeholder="أدخل رمز التحقق المكوّن من 6 أرقام"
-                    className="flex-1 rounded-lg border border-input bg-background px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-ring"
+                    className="flex-1 rounded-lg border border-input bg-background px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-ring disabled:opacity-70"
                   />
-                  <button type="submit" disabled={loading} className="inline-flex items-center gap-1.5 rounded-lg bg-foreground px-5 py-3 text-sm font-bold text-background hover:bg-foreground/90 disabled:opacity-60">
+                  <button type="submit" disabled={loading || locked} className="inline-flex items-center gap-1.5 rounded-lg bg-foreground px-5 py-3 text-sm font-bold text-background hover:bg-foreground/90 disabled:opacity-60">
                     {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />} عرض الطلبات
                   </button>
                 </div>
