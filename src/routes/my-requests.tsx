@@ -29,6 +29,7 @@ type Row = {
 function MyRequests() {
   const requestCode = useServerFn(requestMyRequestsOtp);
   const verifyCode = useServerFn(verifyMyRequestsOtp);
+  const [sessionId] = useState(() => crypto.randomUUID());
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [rows, setRows] = useState<Row[] | null>(null);
@@ -41,9 +42,9 @@ function MyRequests() {
     setLoading(true);
     setMessage("");
     try {
-      await requestCode({ data: { email: email.trim() } });
+      await requestCode({ data: { email: email.trim(), sessionId } });
       setCodeSent(true);
-      setMessage("إذا كان البريد مرتبطًا بطلب، سيصلك رمز التحقق عليه.");
+      setMessage("إذا كان البريد مرتبطًا بطلب، سيصلك رمز التحقق عليه خلال 5 دقائق.");
     } catch {
       setMessage("تعذر إرسال الرمز الآن. حاول مرة أخرى.");
     } finally {
@@ -56,13 +57,12 @@ function MyRequests() {
     setLoading(true);
     setMessage("");
     try {
-      const result = await verifyCode({ data: { email: email.trim(), code } });
+      const result = await verifyCode({ data: { email: email.trim(), code, sessionId } });
       if (!result.valid) {
         setMessage("الرمز غير صحيح أو انتهت صلاحيته.");
         return;
       }
       setRows(result.rows as Row[]);
-      setMessage("");
     } catch {
       setMessage("تعذر التحقق من الرمز الآن. حاول مرة أخرى.");
     } finally {
