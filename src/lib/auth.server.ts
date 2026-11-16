@@ -92,6 +92,27 @@ async function isClientBlocked(sub: string): Promise<boolean> {
   }
 }
 
+async function isTeacherBanned(sub: string): Promise<boolean> {
+  const now = Date.now();
+  const cached = clientStatusCache.get(`teacher:${sub}`);
+  if (cached && now - cached.checkedAt < CLIENT_STATUS_TTL_MS) {
+    return cached.status === "banned";
+  }
+  try {
+    const { db, rowsToObjects } = await import("./db");
+    const result = await db.execute(
+      `SELECT status FROM teachers_market WHERE id = ? LIMIT 1`,
+      [sub],
+    );
+    const row = rowsToObjects<{ status: string }>(result)[0];
+    const status = row?.status ?? "active";
+    clientStatusCache.set(`teacher:${sub}`, { sub, status, checkedAt: now });
+    return status === "banned";
+  } catch {
+    return false;
+  }
+}
+
 /** Read and validate the current session (or null). */
 export async function getSessionClaims(): Promise<SessionClaims | null> {
   const token = readSessionCookie();
@@ -101,6 +122,10 @@ export async function getSessionClaims(): Promise<SessionClaims | null> {
   if (claims.roles?.includes("client")) {
     const blocked = await isClientBlocked(claims.sub);
     if (blocked) return null;
+  }
+  if (claims.roles?.includes("teacher")) {
+    const banned = await isTeacherBanned(claims.sub);
+    if (banned) return null;
   }
   return claims;
 }
