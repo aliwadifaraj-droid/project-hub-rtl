@@ -267,9 +267,28 @@ const OTP_WRONG_REPLY = "الكود غير صحيح. حاول مرة أخرى �
 const OTP_BLOCKED_REPLY = "تم حظر هذا البريد مؤقتاً لمدة ساعة بسبب محاولات خاطئة متكررة. حاول لاحقاً 🙏";
 const OTP_EXPIRED_REPLY = "انتهت صلاحية الكود. أرسل بريدكم الإلكتروني من جديد للمتابعة 🙏";
 const OTP_SEND_FAILED_REPLY = "تعذر إرسال كود التحقق حالياً. حاول مرة أخرى لاحقاً 🙏";
+const OTP_GENERIC_REPLY = "إذا كان البريد مسجلاً في الطلب سيصلك كود التحقق 🙏";
+
+async function emailExistsAnywhere(email: string): Promise<boolean> {
+  const repo = await import("./project-requests.repo");
+  const requests = await repo.searchRequestsByEmail(email).catch(() => []);
+  if (requests.length > 0) return true;
+  const notifRepo = await import("./notifications.repo");
+  const notifs = await notifRepo.searchOfferNotificationsByEmail(email).catch(() => []);
+  return notifs.length > 0;
+}
 
 async function startOtpFlow(chatId: string, email: string): Promise<string> {
   if (await otpRepo.isBlocked(email)) return OTP_BLOCKED_REPLY;
+
+  if (!(await emailExistsAnywhere(email))) return OTP_GENERIC_REPLY;
+
+  const existing = await otpRepo.findLatestByEmail(email);
+  if (existing && new Date(existing.expires_at).getTime() > Date.now()) return OTP_GENERIC_REPLY;
+
+  if (await otpRepo.countCodesSentSince(email, new Date(Date.now() - 60 * 1000).toISOString())) return OTP_GENERIC_REPLY;
+  if ((await otpRepo.countCodesSentSince(email, new Date(Date.now() - 60 * 60 * 1000).toISOString())) >= 3) return OTP_GENERIC_REPLY;
+
   const code = String(Math.floor(100000 + Math.random() * 900000));
   await otpRepo.createCode(email, code, chatId);
   const sent = await sendResendEmail({
@@ -277,7 +296,9 @@ async function startOtpFlow(chatId: string, email: string): Promise<string> {
     subject: "كود التحقق — الاستعلام عن حالة الطلب",
     html: `<div dir="rtl" style="font-family:Arial,sans-serif;padding:20px"><h2>كود التحقق</h2><p>كود التحقق الخاص بالاستعلام عن حالة الطلب:</p><p style="font-size:28px;font-weight:bold;letter-spacing:4px">${code}</p><p>صالح لمدة 5 دقائق.</p></div>`,
   });
-  return sent ? OTP_CODE_PROMPT : OTP_SEND_FAILED_REPLY;
+  if (!sent) return OTP_SEND_FAILED_REPLY;
+  await otpRepo.logCodeSent(email);
+  return OTP_CODE_PROMPT;
 }
 
 async function verifyOtpCode(row: OtpRow, codeInput: string): Promise<string> {
