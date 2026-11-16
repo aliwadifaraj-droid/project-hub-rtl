@@ -189,7 +189,7 @@ function getInterestBlockReason(offerCity: string, subscriptionCity: string | nu
 export const getMyHarajOffers = createServerFn({ method: "GET" })
   .middleware([requireAuth])
   .handler(async ({ context }) => {
-    await requireActiveTeacher(context.email);
+    const teacher = await requireActiveTeacher(context.email);
     const subscriptionCity = await getTeacherSubscriptionCity(context.email);
     const offers = await harajRepo.listActiveHarajOffers();
     const result = await Promise.all(
