@@ -38,6 +38,21 @@ async function ensureOtpTable(): Promise<void> {
   if (!names.has("chat_id")) await db.execute("ALTER TABLE otp_codes ADD COLUMN chat_id TEXT");
 }
 
+let _sendLogReady: Promise<void> | null = null;
+async function ensureSendLogTable(): Promise<void> {
+  if (!_sendLogReady) {
+    _sendLogReady = db
+      .execute(
+        `CREATE TABLE IF NOT EXISTS otp_send_log (
+          email TEXT NOT NULL,
+          sent_at TEXT NOT NULL
+        )`,
+      )
+      .then(() => undefined);
+  }
+  return _sendLogReady;
+}
+
 export async function createCode(email: string, code: string, chatId: string): Promise<void> {
   await ensureOtpTable();
   await db.execute("DELETE FROM otp_codes WHERE lower(email) = lower(?)", [email]);
@@ -52,6 +67,27 @@ export async function findLatestByChat(chatId: string): Promise<OtpRow | null> {
   const r = await db.execute("SELECT * FROM otp_codes WHERE chat_id = ? ORDER BY rowid DESC LIMIT 1", [chatId]);
   const rows = rowsToObjects<RawRow>(r);
   return rows[0] ? decode(rows[0]) : null;
+}
+
+export async function findLatestByEmail(email: string): Promise<OtpRow | null> {
+  await ensureOtpTable();
+  const r = await db.execute("SELECT * FROM otp_codes WHERE lower(email) = lower(?) ORDER BY rowid DESC LIMIT 1", [email]);
+  const rows = rowsToObjects<RawRow>(r);
+  return rows[0] ? decode(rows[0]) : null;
+}
+
+export async function countCodesSentSince(email: string, sinceIso: string): Promise<number> {
+  await ensureSendLogTable();
+  const r = await db.execute(
+    "SELECT COUNT(*) AS c FROM otp_send_log WHERE lower(email) = lower(?) AND sent_at >= ?",
+    [email, sinceIso],
+  );
+  return Number(rowsToObjects<{ c: number }>(r)[0]?.c ?? 0);
+}
+
+export async function logCodeSent(email: string): Promise<void> {
+  await ensureSendLogTable();
+  await db.execute("INSERT INTO otp_send_log (email, sent_at) VALUES (?, ?)", [email, new Date().toISOString()]);
 }
 
 export async function isBlocked(email: string): Promise<boolean> {
