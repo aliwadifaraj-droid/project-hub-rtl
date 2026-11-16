@@ -92,7 +92,9 @@ async function isClientBlocked(sub: string): Promise<boolean> {
   }
 }
 
-async function isTeacherBanned(sub: string): Promise<boolean> {
+// The teachers session sub is the login-table id, which differs from the
+// teachers_market row id, so the ban check must look the teacher up by email.
+async function isTeacherBanned(sub: string, email: string): Promise<boolean> {
   const now = Date.now();
   const cached = clientStatusCache.get(`teacher:${sub}`);
   if (cached && now - cached.checkedAt < CLIENT_STATUS_TTL_MS) {
@@ -100,9 +102,13 @@ async function isTeacherBanned(sub: string): Promise<boolean> {
   }
   try {
     const { db, rowsToObjects } = await import("./db");
+    const cols = await db.execute("PRAGMA table_info(teachers_market)");
+    const names = new Set(rowsToObjects<{ name: string }>(cols).map((c) => String(c.name)));
+    const emailColumn = ["email", "email_address"].find((n) => names.has(n));
+    if (!emailColumn) return false;
     const result = await db.execute(
-      `SELECT status FROM teachers_market WHERE id = ? LIMIT 1`,
-      [sub],
+      `SELECT status FROM teachers_market WHERE lower(${emailColumn}) = lower(?) LIMIT 1`,
+      [email],
     );
     const row = rowsToObjects<{ status: string }>(result)[0];
     const status = row?.status ?? "active";
@@ -124,7 +130,7 @@ export async function getSessionClaims(): Promise<SessionClaims | null> {
     if (blocked) return null;
   }
   if (claims.roles?.includes("teacher")) {
-    const banned = await isTeacherBanned(claims.sub);
+    const banned = await isTeacherBanned(claims.sub, claims.email);
     if (banned) return null;
   }
   return claims;
