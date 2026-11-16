@@ -6,6 +6,9 @@ import * as projectsRepo from "./projects.repo";
 import { getBotSettingsRow } from "./bot-settings.repo";
 import { cached, cacheKeys, TTL_CHAT, invalidateChat, invalidate } from "./cache";
 import * as offersRepo from "./offers.repo";
+import * as otpRepo from "./otp.repo";
+import type { OtpRow } from "./otp.repo";
+import { sendResendEmail } from "./resend-send.server";
 import {
   ALERT_MARKER,
   PRIORITY_ALERT_MARKER,
@@ -64,7 +67,7 @@ const STOP_WORDS = new Set([
 function normalizeAr(s: string): string {
   return (s ?? "")
     .toLowerCase()
-    .replace(/[?؟.!،,:;()"'`]/g, " ")
+    .replace(/[?؟.!،,:;()`"']/g, " ")
     .replace(/[أإآ]/g, "ا")
     .replace(/ى/g, "ي")
     .replace(/ة/g, "ه")
@@ -254,6 +257,46 @@ async function answerRequestStatus(query: string): Promise<string | null> {
   }
 
   return REQUEST_NOT_FOUND;
+}
+
+// ─── OTP gate (الاستعلام عن حالة الطلب) ─────────────────────────────
+
+const OTP_EMAIL_PROMPT = "للاستعلام عن حالة طلبكم، أرسل بريدكم الإلكتروني المسجل في الطلب 🙏";
+const OTP_CODE_PROMPT = "تم إرسال كود التحقق إلى بريدكم الإلكتروني. أرسل الكود هنا للمتابعة (صالح لمدة 5 دقائق) ✅";
+const OTP_WRONG_REPLY = "الكود غير صحيح. حاول مرة أخرى 🙏";
+const OTP_BLOCKED_REPLY = "تم حظر هذا البريد مؤقتاً لمدة ساعة بسبب محاولات خاطئة متكررة. حاول لاحقاً 🙏";
+const OTP_EXPIRED_REPLY = "انتهت صلاحية الكود. أرسل بريدكم الإلكتروني من جديد للمتابعة 🙏";
+const OTP_SEND_FAILED_REPLY = "تعذر إرسال كود التحقق حالياً. حاول مرة أخرى لاحقاً 🙏";
+
+async function startOtpFlow(chatId: string, email: string): Promise<string> {
+  if (await otpRepo.isBlocked(email)) return OTP_BLOCKED_REPLY;
+  const code = String(Math.floor(100000 + Math.random() * 900000));
+  await otpRepo.createCode(email, code, chatId);
+  const sent = await sendResendEmail({
+    to: email,
+    subject: "كود التحقق — الاستعلام عن حالة الطلب",
+    html: `<div dir="rtl" style="font-family:Arial,sans-serif;padding:20px"><h2>كود التحقق</h2><p>كود التحقق الخاص بالاستعلام عن حالة الطلب:</p><p style="font-size:28px;font-weight:bold;letter-spacing:4px">${code}</p><p>صالح لمدة 5 دقائق.</p></div>`,
+  });
+  return sent ? OTP_CODE_PROMPT : OTP_SEND_FAILED_REPLY;
+}
+
+async function verifyOtpCode(row: OtpRow, codeInput: string): Promise<string> {
+  const now = Date.now();
+  if (row.blocked_until && new Date(row.blocked_until).getTime() > now) return OTP_BLOCKED_REPLY;
+  if (!row.expires_at || new Date(row.expires_at).getTime() < now) {
+    await otpRepo.deleteCode(row.email);
+    return OTP_EXPIRED_REPLY;
+  }
+  if (row.code === codeInput) {
+    await otpRepo.deleteCode(row.email);
+    return (await answerRequestStatus(row.email)) ?? OTP_EMAIL_PROMPT;
+  }
+  const attempts = await otpRepo.incrementAttempts(row.email);
+  if (attempts >= 3) {
+    await otpRepo.setBlockedUntil(row.email, new Date(now + 60 * 60 * 1000).toISOString());
+    return OTP_BLOCKED_REPLY;
+  }
+  return OTP_WRONG_REPLY;
 }
 
 export const OFFER_FLOW_MARKER = "__OFFER_FLOW__";
@@ -508,14 +551,19 @@ export const visitorSendMessage = createServerFn({ method: "POST" })
     if (!answer) {
       const prev = await supportRepo.listMessages(chat.id);
       const lastBot = [...prev].reverse().find((m) => m.sender === "bot");
-      const awaitingData = lastBot?.body?.trim() === ASK_REQUEST_PROMPT;
-      if (awaitingData) {
-        requestAnswer = await answerRequestStatus(data.body);
-      } else if (asksAboutRequest(data.body)) {
-        requestAnswer = EMAIL_RE.test(data.body) || data.body.trim().split(/\s+/).length > 2
-          ? (await answerRequestStatus(data.body)) ?? ASK_REQUEST_PROMPT
-          : ASK_REQUEST_PROMPT;
-        if (requestAnswer === REQUEST_NOT_FOUND && !EMAIL_RE.test(data.body)) requestAnswer = ASK_REQUEST_PROMPT;
+      const lastBody = lastBot?.body?.trim() ?? "";
+      const awaitingEmail = lastBody === ASK_REQUEST_PROMPT || lastBody === OTP_EMAIL_PROMPT || lastBody === OTP_EXPIRED_REPLY;
+      const pendingRow = await otpRepo.findLatestByChat(chat.id);
+      const codeInput = data.body.trim();
+      if (pendingRow && /^\d{6}$/.test(codeInput)) {
+        requestAnswer = await verifyOtpCode(pendingRow, codeInput);
+      } else if (awaitingEmail || asksAboutRequest(data.body) || pendingRow) {
+        const email = data.body.match(EMAIL_RE)?.[0] ?? null;
+        if (email) {
+          requestAnswer = await startOtpFlow(chat.id, email);
+        } else if (awaitingEmail || asksAboutRequest(data.body)) {
+          requestAnswer = OTP_EMAIL_PROMPT;
+        }
       }
     }
     const projectAnswer = requestAnswer ? null : await answerProjectQuery(data.body);
