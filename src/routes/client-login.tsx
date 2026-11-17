@@ -6,7 +6,7 @@ import { getProjectOwnerSession, signInProjectOwner, signUpProjectOwner } from "
 import { signInTeacher, registerTeacher } from "@/lib/haraj.functions";
 import { SiteHeader } from "@/components/site-header";
 import { SAUDI_CITIES } from "@/lib/saudi-cities";
-import { Loader2, Lock, UserPlus, Building2, Hammer, Users } from "lucide-react";
+import { Loader2, Lock, UserPlus, Building2, Hammer, Users, Mail, Eye, EyeOff, HardHat } from "lucide-react";
 import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
 
@@ -70,6 +70,7 @@ function UnifiedLoginPage() {
   const [professionOther, setProfessionOther] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [showPassword, setShowPassword] = useState(false);
 
   useEffect(() => {
     fetchClientSession()
@@ -160,26 +161,22 @@ function UnifiedLoginPage() {
   const isBlockedError = error?.includes("حسابك موقوف") ?? false;
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen bg-[#f6efea] px-4 py-6 sm:py-10" dir="rtl">
       <SiteHeader />
       <Toaster />
-      <div className="container mx-auto px-4 py-12">
-        <div className="mx-auto max-w-lg rounded-2xl border border-border bg-card p-8 shadow-[var(--shadow-card)]">
-          <div className="mb-6 flex items-center gap-3">
-            <span className="grid h-10 w-10 place-items-center rounded-lg bg-[image:var(--gradient-accent)] text-accent-foreground">
-              {isLogin ? <Lock className="h-5 w-5" /> : <UserPlus className="h-5 w-5" />}
-            </span>
-            <div>
-              <h1 className="text-2xl font-bold">
-                {isLogin ? "تسجيل الدخول الموحد" : "إنشاء حساب جديد"}
-              </h1>
-              <p className="text-sm text-muted-foreground mt-1">
-                اختر نوع حسابك ثم سجّل دخولك أو أنشئ حساباً جديداً
-              </p>
+      <main className="mx-auto flex min-h-[calc(100vh-80px)] max-w-6xl items-center justify-center">
+        <div className="w-full max-w-[520px] rounded-[40px] border border-[#eadfd4] bg-[#fffdfa] px-5 py-8 shadow-[0_24px_70px_rgba(88,65,42,0.14)] sm:px-10 sm:py-10">
+          <div className="mb-8 text-center">
+            <div className="mb-4 flex items-center justify-center gap-3 text-[#3a2615]">
+              <span className="grid h-16 w-16 place-items-center rounded-full border-2 border-[#a97925] bg-[#f5eadb] text-[#a97925]">
+                <HardHat className="h-9 w-9" strokeWidth={1.7} />
+              </span>
+              <h1 className="text-3xl font-black tracking-tight sm:text-4xl">منصة العمران</h1>
             </div>
+            <p className="text-sm font-medium text-[#8a7a6d]">سجّل الدخول إلى حسابك</p>
           </div>
 
-          <div className="mb-6 grid grid-cols-3 gap-2" role="tablist" aria-label="نوع الحساب">
+          <div className="mb-7 grid grid-cols-3 gap-2.5" role="tablist" aria-label="نوع الحساب">
             {(Object.keys(ROLE_META) as Role[]).map((r) => {
               const meta = ROLE_META[r];
               const Icon = meta.icon;
@@ -191,41 +188,46 @@ function UnifiedLoginPage() {
                   role="tab"
                   aria-selected={active}
                   onClick={() => switchRole(r)}
-                  className={`flex flex-col items-center gap-1.5 rounded-xl border px-2 py-3 text-xs font-semibold transition ${
+                  className={`flex min-h-14 items-center justify-center rounded-xl border px-2 py-3 text-sm font-bold transition-all duration-200 sm:text-base ${
                     active
-                      ? "border-primary bg-primary/5 text-primary"
-                      : "border-border text-muted-foreground hover:bg-secondary"
+                      ? "border-[#a97925] bg-[#b88326] text-white shadow-[0_6px_14px_rgba(169,121,37,0.22)]"
+                      : "border-[#eee4d9] bg-[#f3ece4] text-[#654923] hover:border-[#d6bd9b] hover:bg-[#eee2d4]"
                   }`}
                 >
-                  <Icon className="h-5 w-5" />
-                  {meta.label}
+                  <span className="hidden"><Icon className="h-5 w-5" /></span>
+                  {meta.label.replace(" — حراج المعلمين", "")}
                 </button>
               );
             })}
           </div>
 
-          <p className="mb-6 text-center text-xs text-muted-foreground">{ROLE_META[role].desc}</p>
+          <p className="mb-7 text-center text-base text-[#75685d]">{ROLE_META[role].desc}</p>
 
-          <form onSubmit={onSubmit} className="space-y-4">
+          <form onSubmit={onSubmit} className="space-y-5">
             {!isLogin && isTeacher && (
               <>
                 <div>
                   <label className="mb-1.5 block text-sm font-semibold">الاسم الكامل *</label>
-                  <input
-                    type="text" required value={fullName} onChange={(e) => setFullName(e.target.value)}
-                    className="inp" placeholder="مثال: محمد عبدالله"
-                  />
+                  <div className="relative">
+                    <Users className="pointer-events-none absolute right-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#a97925]" />
+                    <input
+                      type="text" required value={fullName} onChange={(e) => setFullName(e.target.value)}
+                      className="w-full rounded-2xl border border-[#d9cdbf] bg-[#fffdfa] py-3.5 pl-4 pr-12 text-sm text-[#3a2615] outline-none transition placeholder:text-[#a69a8e] focus:border-[#a97925] focus:ring-2 focus:ring-[#a97925]/15" placeholder="مثال: محمد عبدالله"
+                    />
+                  </div>
                 </div>
                 <div>
                   <label className="mb-1.5 block text-sm font-semibold">رقم الهاتف *</label>
-                  <input
-                    type="tel" required value={phone} onChange={(e) => setPhone(e.target.value)}
-                    className="inp" placeholder="05xxxxxxxx" dir="ltr"
-                  />
+                  <div className="relative">
+                    <input
+                      type="tel" required value={phone} onChange={(e) => setPhone(e.target.value)}
+                      className="w-full rounded-2xl border border-[#d9cdbf] bg-[#fffdfa] py-3.5 pl-4 pr-4 text-sm text-[#3a2615] outline-none transition placeholder:text-[#a69a8e] focus:border-[#a97925] focus:ring-2 focus:ring-[#a97925]/15" placeholder="05xxxxxxxx" dir="ltr"
+                    />
+                  </div>
                 </div>
                 <div>
                   <label className="mb-1.5 block text-sm font-semibold">المدينة *</label>
-                  <select required value={city} onChange={(e) => setCity(e.target.value)} className="inp">
+                  <select required value={city} onChange={(e) => setCity(e.target.value)} className="w-full appearance-none rounded-2xl border border-[#d9cdbf] bg-[#fffdfa] px-4 py-3.5 text-sm text-[#3a2615] outline-none transition focus:border-[#a97925] focus:ring-2 focus:ring-[#a97925]/15">
                     <option value="">اختر المدينة</option>
                     {HARAJ_CITIES.map((c) => (
                       <option key={c} value={c}>{c}</option>
@@ -234,7 +236,7 @@ function UnifiedLoginPage() {
                 </div>
                 <div>
                   <label className="mb-1.5 block text-sm font-semibold">المهنة *</label>
-                  <select required value={profession} onChange={(e) => setProfession(e.target.value)} className="inp">
+                  <select required value={profession} onChange={(e) => setProfession(e.target.value)} className="w-full appearance-none rounded-2xl border border-[#d9cdbf] bg-[#fffdfa] px-4 py-3.5 text-sm text-[#3a2615] outline-none transition focus:border-[#a97925] focus:ring-2 focus:ring-[#a97925]/15">
                     <option value="">اختر المهنة</option>
                     {PROFESSIONS.map((p) => (
                       <option key={p} value={p}>{p}</option>
@@ -244,7 +246,7 @@ function UnifiedLoginPage() {
                     <input
                       type="text" value={professionOther}
                       onChange={(e) => setProfessionOther(e.target.value)}
-                      className="inp mt-2" placeholder="اكتب مهنتك هنا"
+                      className="mt-2 w-full rounded-2xl border border-[#d9cdbf] bg-[#fffdfa] px-4 py-3.5 text-sm text-[#3a2615] outline-none transition placeholder:text-[#a69a8e] focus:border-[#a97925] focus:ring-2 focus:ring-[#a97925]/15" placeholder="اكتب مهنتك هنا"
                     />
                   )}
                 </div>
@@ -257,21 +259,21 @@ function UnifiedLoginPage() {
                   <label className="mb-1.5 block text-sm font-semibold">اسم الشركة / المنشأة *</label>
                   <input
                     type="text" required value={companyName} onChange={(e) => setCompanyName(e.target.value)}
-                    className="inp" placeholder="مثال: شركة المقاولات المتقدمة"
+                    className="w-full rounded-2xl border border-[#d9cdbf] bg-[#fffdfa] px-4 py-3.5 text-sm text-[#3a2615] outline-none transition placeholder:text-[#a69a8e] focus:border-[#a97925] focus:ring-2 focus:ring-[#a97925]/15" placeholder="مثال: شركة المقاولات المتقدمة"
                   />
                 </div>
                 <div>
                   <label className="mb-1.5 block text-sm font-semibold">رقم الجوال *</label>
                   <input
                     type="tel" required value={phone} onChange={(e) => setPhone(e.target.value)}
-                    className="inp" placeholder="05xxxxxxxx"
+                    className="w-full rounded-2xl border border-[#d9cdbf] bg-[#fffdfa] px-4 py-3.5 text-sm text-[#3a2615] outline-none transition placeholder:text-[#a69a8e] focus:border-[#a97925] focus:ring-2 focus:ring-[#a97925]/15" placeholder="05xxxxxxxx"
                   />
                 </div>
                 <div>
                   <label className="mb-1.5 block text-sm font-semibold">المدينة *</label>
                   <select
                     required value={city} onChange={(e) => setCity(e.target.value)}
-                    className="inp"
+                    className="w-full appearance-none rounded-2xl border border-[#d9cdbf] bg-[#fffdfa] px-4 py-3.5 text-sm text-[#3a2615] outline-none transition focus:border-[#a97925] focus:ring-2 focus:ring-[#a97925]/15"
                   >
                     <option value="">اختر المدينة</option>
                     {SAUDI_CITIES.map((c) => (
@@ -283,14 +285,14 @@ function UnifiedLoginPage() {
                   <label className="mb-1.5 block text-sm font-semibold">رقم السجل التجاري (اختياري)</label>
                   <input
                     type="text" value={crNumber} onChange={(e) => setCrNumber(e.target.value)}
-                    className="inp" placeholder="1010xxxxxx"
+                    className="w-full rounded-2xl border border-[#d9cdbf] bg-[#fffdfa] px-4 py-3.5 text-sm text-[#3a2615] outline-none transition placeholder:text-[#a69a8e] focus:border-[#a97925] focus:ring-2 focus:ring-[#a97925]/15" placeholder="1010xxxxxx"
                   />
                 </div>
                 <div>
                   <label className="mb-1.5 block text-sm font-semibold">نبذة عن الشركة (اختياري)</label>
                   <textarea
                     value={bio} onChange={(e) => setBio(e.target.value)}
-                    className="inp min-h-[80px]" placeholder="نبذة مختصرة عن شركتك"
+                    className="min-h-[80px] w-full rounded-2xl border border-[#d9cdbf] bg-[#fffdfa] px-4 py-3.5 text-sm text-[#3a2615] outline-none transition placeholder:text-[#a69a8e] focus:border-[#a97925] focus:ring-2 focus:ring-[#a97925]/15" placeholder="نبذة مختصرة عن شركتك"
                   />
                 </div>
               </>
@@ -298,17 +300,26 @@ function UnifiedLoginPage() {
 
             <div>
               <label className="mb-1.5 block text-sm font-semibold">البريد الإلكتروني *</label>
-              <input
-                type="email" required value={email} onChange={(e) => setEmail(e.target.value)}
-                className="inp" placeholder="you@example.com" dir="ltr"
-              />
+              <div className="relative">
+                <Mail className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#a97925]" />
+                <input
+                  type="email" required value={email} onChange={(e) => setEmail(e.target.value)}
+                  className="w-full rounded-2xl border border-[#d9cdbf] bg-[#fffdfa] py-3.5 pl-12 pr-4 text-sm text-[#3a2615] outline-none transition placeholder:text-[#a69a8e] focus:border-[#a97925] focus:ring-2 focus:ring-[#a97925]/15" placeholder="example@email.com" dir="ltr"
+                />
+              </div>
             </div>
             <div>
               <label className="mb-1.5 block text-sm font-semibold">كلمة المرور *</label>
-              <input
-                type="password" required value={password} onChange={(e) => setPassword(e.target.value)}
-                className="inp" minLength={6} dir="ltr"
-              />
+              <div className="relative">
+                <Lock className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#a97925]" />
+                <input
+                  type={showPassword ? "text" : "password"} required value={password} onChange={(e) => setPassword(e.target.value)}
+                  className="w-full rounded-2xl border border-[#d9cdbf] bg-[#fffdfa] py-3.5 pl-12 pr-12 text-sm text-[#3a2615] outline-none transition placeholder:text-[#a69a8e] focus:border-[#a97925] focus:ring-2 focus:ring-[#a97925]/15" minLength={6} dir="ltr"
+                />
+                <button type="button" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"} className="absolute right-4 top-1/2 -translate-y-1/2 text-[#a97925] transition hover:text-[#7e581d]">
+                  {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                </button>
+              </div>
             </div>
 
             {error && (
@@ -327,7 +338,7 @@ function UnifiedLoginPage() {
 
             <button
               type="submit" disabled={loading}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-foreground px-5 py-3 text-sm font-bold text-background transition hover:bg-foreground/90 disabled:opacity-60"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-[#b88326] px-5 py-3.5 text-base font-bold text-white shadow-[0_8px_18px_rgba(169,121,37,0.22)] transition hover:bg-[#a67320] disabled:opacity-60"
             >
               {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
               {isLogin ? "تسجيل الدخول" : "إنشاء الحساب"}
@@ -336,7 +347,7 @@ function UnifiedLoginPage() {
             {isLogin && isClientOrOwner && (
               <Link
                 to="/forgot-password"
-                className="inline-flex w-full items-center justify-center rounded-lg border border-border bg-background px-5 py-2.5 text-sm font-semibold text-foreground transition hover:bg-secondary"
+                className="inline-flex w-full items-center justify-center rounded-2xl border border-[#b88326] bg-transparent px-5 py-3.5 text-base font-bold text-[#76511d] transition hover:bg-[#f3e8dc]"
               >
                 نسيت كلمة السر؟
               </Link>
@@ -348,16 +359,17 @@ function UnifiedLoginPage() {
                 setMode(isLogin ? "signup" : "login");
                 setError(null);
               }}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-border bg-background px-5 py-2.5 text-sm font-semibold transition hover:bg-secondary"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-2xl border border-[#b88326] bg-[#fffdfa] px-5 py-3.5 text-base font-bold text-[#76511d] transition hover:bg-[#f3e8dc]"
             >
               {isLogin ? "إنشاء حساب جديد" : "العودة لتسجيل الدخول"}
             </button>
-            <Link to="/" className="block text-center text-xs text-muted-foreground transition hover:text-foreground">
+            <p className="pt-1 text-center text-xs text-[#8f8174]">بالتسجيل أنت توافق على الشروط والأحكام وسياسة الخصوصية</p>
+            <Link to="/" className="block text-center text-xs text-[#8f8174] transition hover:text-[#76511d]">
               العودة للموقع
             </Link>
           </form>
         </div>
-      </div>
+      </main>
     </div>
   );
 }
