@@ -2,6 +2,7 @@
 // Files travel as base64 over the RPC boundary.
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { createHash } from "node:crypto";
 import { requireAuth } from "./auth-middleware.server";
 import { uploadToR2, signGetUrl, deleteFromR2, makeKey } from "./r2";
 import { insertFile, getFileById, deleteFileRow, getFileByKey } from "./files.repo";
@@ -37,6 +38,11 @@ function b64ToBytes(b64: string): Uint8Array {
   const out = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
   return out;
+}
+
+/** SHA-256 fingerprint of the raw file bytes — identifies the same receipt even if renamed. */
+export function sha256Hex(bytes: Uint8Array): string {
+  return createHash("sha256").update(bytes).digest("hex");
 }
 
 /** Upload a file: any authenticated user. Returns file id + key. */
@@ -83,7 +89,10 @@ export const uploadPublicFile = createServerFn({ method: "POST" })
       purpose: data.purpose,
       uploaded_by: null,
     });
-    return { id, key };
+    const receipt_hash = (data.purpose === "vip-receipt" || data.purpose === "teacher-receipt")
+      ? sha256Hex(bytes)
+      : null;
+    return { id, key, receipt_hash };
   });
 
 /** Get a short-lived signed URL for a stored file by id or key. */
@@ -159,7 +168,7 @@ export const registerPublicUploadedFile = createServerFn({ method: "POST" })
       filename: z.string().min(1).max(200),
       mime: z.string().max(200).optional(),
       size: z.number().int().min(0).max(20 * 1024 * 1024),
-      purpose: z.enum(["project-image", "vip-receipt", "teacher-receipt", "bid-pdf"]),
+      purpose: z.enum(["project-image", "bid-pdf", "vip-receipt", "teacher-receipt", "bid-pdf"]).default("other"),
       publicUrl: z.string().url().optional(),
     }).parse(d),
   )
