@@ -106,11 +106,11 @@ export const getMyVipStatus = createServerFn({ method: "GET" })
     const row = await vipRepo.getActiveVipByEmail(email);
     if (!row) return { isVip: false, city: null } as const;
     const expired = row.expires_at ? new Date(row.expires_at).getTime() < Date.now() : false;
-    return { isVip: !expired, city: row.city ?? null } as const;
+    if (expired || (row.status !== "active" && row.status !== "approved")) return { isVip: false, city: null } as const;
+    return { isVip: true, city: row.city } as const;
   });
 
-export const listVipByProject = createServerFn({ method: "GET" })
-  .middleware([requireAdmin])
+export const listApprovedVipByProject = createServerFn({ method: "GET" })
   .inputValidator((d: { project_id: string }) => {
     if (!d?.project_id) throw new Error("project_id مطلوب");
     return d;
@@ -121,14 +121,18 @@ export const listVipByProject = createServerFn({ method: "GET" })
   });
 
 export const submitVipSubscription = createServerFn({ method: "POST" })
-  .inputValidator((data: { name: string; email: string; receipt_path: string; plan: string; city: string }) => {
+  .inputValidator((data: { name: string; email: string; receipt_path: string; receipt_hash?: string; plan: string; city: string }) => {
     if (!data?.name?.trim() || !data?.email?.trim()) throw new Error("الاسم والبريد مطلوبان");
     if (!data?.receipt_path?.trim()) throw new Error("إيصال التحويل مطلوب");
     if (!data?.plan?.trim()) throw new Error("اختر الباقة");
     if (!data?.city?.trim()) throw new Error("اختر المدينة");
-    return { name: data.name.trim(), email: data.email.trim(), receipt_path: data.receipt_path.trim(), plan: data.plan.trim(), city: data.city.trim() };
+    return { name: data.name.trim(), email: data.email.trim(), receipt_path: data.receipt_path.trim(), receipt_hash: data.receipt_hash?.trim() || null, plan: data.plan.trim(), city: data.city.trim() };
   })
   .handler(async ({ data }) => {
+    if (data.receipt_hash) {
+      const existing = await vipRepo.findVipByReceiptHash(data.receipt_hash);
+      if (existing) throw new Error("هذا الإيصال مستخدم مسبقاً — لا يمكن قبول نفس الإيصال أكثر من مرة");
+    }
     const id = await vipRepo.insertVipSubscriber(data);
     const admins = (await listUsersWithRoles(500)).filter((u) => u.roles.includes("admin"));
     if (admins.length > 0) {
