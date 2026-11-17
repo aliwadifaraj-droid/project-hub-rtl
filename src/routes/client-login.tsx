@@ -2,19 +2,61 @@ import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { signInClient, signUpClient, getClientSession } from "@/lib/client.functions";
+import { getProjectOwnerSession, signInProjectOwner, signUpProjectOwner } from "@/lib/project-owner.functions";
+import { signInTeacher, registerTeacher } from "@/lib/haraj.functions";
 import { SiteHeader } from "@/components/site-header";
 import { SAUDI_CITIES } from "@/lib/saudi-cities";
-import { Loader2, Lock, UserPlus } from "lucide-react";
+import { Loader2, Lock, UserPlus, Building2, Hammer, Users } from "lucide-react";
+import { toast } from "sonner";
+import { Toaster } from "@/components/ui/sonner";
 
 export const Route = createFileRoute("/client-login")({
-  component: ClientLoginPage,
+  component: UnifiedLoginPage,
 });
 
-function ClientLoginPage() {
+type Role = "client" | "owner" | "teacher";
+
+const PROFESSIONS = [
+  "مهندس مدني",
+  "مهندس معماري",
+  "حداد",
+  "نجار",
+  "بناء",
+  "كهربائي",
+  "سباك",
+  "مليس",
+  "دهان",
+  "أخرى",
+];
+
+const HARAJ_CITIES = [
+  "الرياض", "جدة", "مكة المكرمة", "المدينة المنورة", "الدمام", "الخبر",
+  "الظهران", "الجبيل", "الأحساء", "الهفوف", "القطيف", "حفر الباطن",
+  "الخرج", "بريدة", "عنيزة", "الرس", "تبوك", "أبها", "خميس مشيط", "نجران",
+  "جازان", "صبيا", "حائل", "سكاكا", "عرعر", "رفحاء", "الباحة", "بلجرشي",
+  "الطائف", "ينبع", "القنفذة", "الليث", "القريات", "طريف", "وادي الدواسر",
+  "بيشة", "محايل عسير", "الزلفي", "المجمعة", "الدوادمي", "عفيف", "شرورة",
+  "تثليث",
+];
+
+const ROLE_META: Record<Role, { label: string; icon: typeof Users; desc: string }> = {
+  client: { label: "عميل", icon: Users, desc: "متابعة المشاريع وتقديم عروض الأسعار" },
+  owner: { label: "صاحب مشروع", icon: Building2, desc: "نشر مشاريعك ومتابعة الطلبات الواردة" },
+  teacher: { label: "معلم — حراج المعلمين", icon: Hammer, desc: "إدارة ملفك المهني ومتابعة العروض" },
+};
+
+function UnifiedLoginPage() {
   const navigate = useNavigate();
-  const doSignIn = useServerFn(signInClient);
-  const doSignUp = useServerFn(signUpClient);
-  const fetchSession = useServerFn(getClientSession);
+  const doSignInClient = useServerFn(signInClient);
+  const doSignUpClient = useServerFn(signUpClient);
+  const fetchClientSession = useServerFn(getClientSession);
+  const doSignInOwner = useServerFn(signInProjectOwner);
+  const doSignUpOwner = useServerFn(signUpProjectOwner);
+  const fetchOwnerSession = useServerFn(getProjectOwnerSession);
+  const doSignInTeacher = useServerFn(signInTeacher);
+  const doRegisterTeacher = useServerFn(registerTeacher);
+
+  const [role, setRole] = useState<Role>("client");
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -23,37 +65,88 @@ function ClientLoginPage() {
   const [city, setCity] = useState("");
   const [crNumber, setCrNumber] = useState("");
   const [bio, setBio] = useState("");
+  const [fullName, setFullName] = useState("");
+  const [profession, setProfession] = useState("");
+  const [professionOther, setProfessionOther] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    fetchSession()
+    fetchClientSession()
       .then((s) => {
         if (s) navigate({ to: "/client-portal", replace: true });
       })
       .catch(() => undefined);
-  }, [fetchSession, navigate]);
+    fetchOwnerSession()
+      .then((s) => {
+        if (s) navigate({ to: "/project-owner", replace: true });
+      })
+      .catch(() => undefined);
+  }, [fetchClientSession, fetchOwnerSession, navigate]);
+
+  function switchRole(next: Role) {
+    setRole(next);
+    setMode("login");
+    setError(null);
+  }
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     setLoading(true);
     try {
-      if (mode === "login") {
-        await doSignIn({ data: { email, password } });
-        const session = await fetchSession();
-        if (!session) {
-          throw new Error("حسابك موقوف حالياً. لا يمكنك الدخول إلى لوحة العملاء.");
+      if (role === "client") {
+        if (mode === "login") {
+          await doSignInClient({ data: { email, password } });
+          const session = await fetchClientSession();
+          if (!session) {
+            throw new Error("حسابك موقوف حالياً. لا يمكنك الدخول إلى لوحة العملاء.");
+          }
+        } else {
+          if (!companyName.trim()) throw new Error("اسم الشركة مطلوب");
+          if (!phone.trim()) throw new Error("رقم الجوال مطلوب");
+          if (!city.trim()) throw new Error("المدينة مطلوبة");
+          await doSignUpClient({
+            data: { email, password, company_name: companyName, phone, city, cr_number: crNumber, bio },
+          });
         }
+        navigate({ to: "/client-portal", replace: true });
+      } else if (role === "owner") {
+        if (mode === "login") {
+          await doSignInOwner({ data: { email, password } });
+        } else {
+          await doSignUpOwner({
+            data: { email, password, company_name: companyName, phone, city, cr_number: crNumber, bio },
+          });
+        }
+        navigate({ to: "/project-owner", replace: true });
       } else {
-        if (!companyName.trim()) throw new Error("اسم الشركة مطلوب");
-        if (!phone.trim()) throw new Error("رقم الجوال مطلوب");
-        if (!city.trim()) throw new Error("المدينة مطلوبة");
-        await doSignUp({
-          data: { email, password, company_name: companyName, phone, city, cr_number: crNumber, bio },
-        });
+        if (mode === "login") {
+          const result = await doSignInTeacher({ data: { email, password } });
+          localStorage.setItem("teacher_name", result.name);
+          navigate({ to: "/haraj/dashboard", replace: true });
+        } else {
+          if (!fullName.trim()) throw new Error("الاسم الكامل مطلوب");
+          if (!/^05\d{8}$/.test(phone.trim())) throw new Error("يجب أن يبدأ الرقم بـ 05 ويتكون من 10 أرقام");
+          if (!city) throw new Error("المدينة مطلوبة");
+          if (!profession) throw new Error("المهنة مطلوبة");
+          if (profession === "أخرى" && !professionOther.trim()) throw new Error("يرجى كتابة المهنة");
+          await doRegisterTeacher({
+            data: {
+              full_name: fullName.trim(),
+              phone: phone.trim(),
+              city,
+              profession,
+              profession_other: professionOther.trim() || "",
+              email: email.trim(),
+              password,
+            },
+          });
+          toast.success("تم التسجيل بنجاح! سجّل دخولك الآن.");
+          setMode("login");
+          setPassword("");
+        }
       }
-      navigate({ to: "/client-portal", replace: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : "حدث خطأ");
     } finally {
@@ -62,11 +155,14 @@ function ClientLoginPage() {
   }
 
   const isLogin = mode === "login";
+  const isTeacher = role === "teacher";
+  const isClientOrOwner = role === "client" || role === "owner";
   const isBlockedError = error?.includes("حسابك موقوف") ?? false;
 
   return (
     <div className="min-h-screen">
       <SiteHeader />
+      <Toaster />
       <div className="container mx-auto px-4 py-12">
         <div className="mx-auto max-w-lg rounded-2xl border border-border bg-card p-8 shadow-[var(--shadow-card)]">
           <div className="mb-6 flex items-center gap-3">
@@ -75,16 +171,87 @@ function ClientLoginPage() {
             </span>
             <div>
               <h1 className="text-2xl font-bold">
-                {isLogin ? "دخول لوحة العملاء" : "تسجيل عميل جديد"}
+                {isLogin ? "تسجيل الدخول الموحد" : "إنشاء حساب جديد"}
               </h1>
               <p className="text-sm text-muted-foreground mt-1">
-                {isLogin ? "سجّل دخولك لمتابعة عروضك وتقديم عروض جديدة" : "أنشئ حسابك لتقديم عروض الأسعار ومتابعتها"}
+                اختر نوع حسابك ثم سجّل دخولك أو أنشئ حساباً جديداً
               </p>
             </div>
           </div>
 
+          <div className="mb-6 grid grid-cols-3 gap-2" role="tablist" aria-label="نوع الحساب">
+            {(Object.keys(ROLE_META) as Role[]).map((r) => {
+              const meta = ROLE_META[r];
+              const Icon = meta.icon;
+              const active = role === r;
+              return (
+                <button
+                  key={r}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => switchRole(r)}
+                  className={`flex flex-col items-center gap-1.5 rounded-xl border px-2 py-3 text-xs font-semibold transition ${
+                    active
+                      ? "border-primary bg-primary/5 text-primary"
+                      : "border-border text-muted-foreground hover:bg-secondary"
+                  }`}
+                >
+                  <Icon className="h-5 w-5" />
+                  {meta.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <p className="mb-6 text-center text-xs text-muted-foreground">{ROLE_META[role].desc}</p>
+
           <form onSubmit={onSubmit} className="space-y-4">
-            {!isLogin && (
+            {!isLogin && isTeacher && (
+              <>
+                <div>
+                  <label className="mb-1.5 block text-sm font-semibold">الاسم الكامل *</label>
+                  <input
+                    type="text" required value={fullName} onChange={(e) => setFullName(e.target.value)}
+                    className="inp" placeholder="مثال: محمد عبدالله"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1.5 block text-sm font-semibold">رقم الهاتف *</label>
+                  <input
+                    type="tel" required value={phone} onChange={(e) => setPhone(e.target.value)}
+                    className="inp" placeholder="05xxxxxxxx" dir="ltr"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1.5 block text-sm font-semibold">المدينة *</label>
+                  <select required value={city} onChange={(e) => setCity(e.target.value)} className="inp">
+                    <option value="">اختر المدينة</option>
+                    {HARAJ_CITIES.map((c) => (
+                      <option key={c} value={c}>{c}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="mb-1.5 block text-sm font-semibold">المهنة *</label>
+                  <select required value={profession} onChange={(e) => setProfession(e.target.value)} className="inp">
+                    <option value="">اختر المهنة</option>
+                    {PROFESSIONS.map((p) => (
+                      <option key={p} value={p}>{p}</option>
+                    ))}
+                  </select>
+                  {profession === "أخرى" && (
+                    <input
+                      type="text" value={professionOther}
+                      onChange={(e) => setProfessionOther(e.target.value)}
+                      className="inp mt-2" placeholder="اكتب مهنتك هنا"
+                    />
+                  )}
+                </div>
+              </>
+            )}
+
+            {!isLogin && isClientOrOwner && (
               <>
                 <div>
                   <label className="mb-1.5 block text-sm font-semibold">اسم الشركة / المنشأة *</label>
@@ -133,14 +300,14 @@ function ClientLoginPage() {
               <label className="mb-1.5 block text-sm font-semibold">البريد الإلكتروني *</label>
               <input
                 type="email" required value={email} onChange={(e) => setEmail(e.target.value)}
-                className="inp" placeholder="you@example.com"
+                className="inp" placeholder="you@example.com" dir="ltr"
               />
             </div>
             <div>
               <label className="mb-1.5 block text-sm font-semibold">كلمة المرور *</label>
               <input
                 type="password" required value={password} onChange={(e) => setPassword(e.target.value)}
-                className="inp" minLength={6}
+                className="inp" minLength={6} dir="ltr"
               />
             </div>
 
@@ -166,7 +333,7 @@ function ClientLoginPage() {
               {isLogin ? "تسجيل الدخول" : "إنشاء الحساب"}
             </button>
 
-            {isLogin && (
+            {isLogin && isClientOrOwner && (
               <Link
                 to="/forgot-password"
                 className="inline-flex w-full items-center justify-center rounded-lg border border-border bg-background px-5 py-2.5 text-sm font-semibold text-foreground transition hover:bg-secondary"
