@@ -16,7 +16,7 @@ import { SAUDI_CITIES } from "@/lib/saudi-cities";
 const BANK_INFO = {
   name: "البنك العربي",
   holder: "AHMED SALMI",
-  iban: "SA8530100991109655808477",
+  iban: "SA8530109991109655808477",
 };
 
 const PLANS = [
@@ -29,11 +29,11 @@ const VALID_PLAN_AMOUNTS = [50, 100, 250];
 
 function extractDateFromOcr(text: string): string {
   const normalized = normalizeArabicDigits(text);
-  const isoMatch = normalized.match(/(\d{4})[-\/]\d{1,2})[-\/]\d{1,2})/);
+  const isoMatch = normalized.match(/(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/);
   if (isoMatch) {
     return `${isoMatch[1]}-${isoMatch[2].padStart(2, "0")}-${isoMatch[3].padStart(2, "0")}`;
   }
-  const dmyMatch = normalized.match(/(\d{1,2})[-\/]\d{1,2})[-\/]\d{4})/);
+  const dmyMatch = normalized.match(/(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})/);
   if (dmyMatch) {
     return `${dmyMatch[3]}-${dmyMatch[2].padStart(2, "0")}-${dmyMatch[1].padStart(2, "0")}`;
   }
