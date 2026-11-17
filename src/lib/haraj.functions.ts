@@ -311,16 +311,14 @@ const subscribeSchema = z.object({
   plan: z.string().trim().min(1, "اختر الباقة"),
   city: z.string().trim().min(1, "اختر المدينة"),
   receipt_path: z.string().trim().min(1, "إيصال التحويل مطلوب"),
-  receipt_hash: z.string().nullable().optional(),
+  receipt_hash: z.string().trim().min(1, "بصمة الإيصال مفقودة — أعد رفع الإيصال وحاول مجدداً"),
 });
 
 export const submitTeacherSubscription = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => subscribeSchema.parse(d))
   .handler(async ({ data }) => {
-    if (data.receipt_hash) {
-      const existing = await harajRepo.findTeacherSubscriptionByReceiptHash(data.receipt_hash);
-      if (existing) throw new Error("هذا الإيصال مستخدم مسبقاً — لا يمكن قبول نفس الإيصال أكثر من مرة");
-    }
+    const existing = await harajRepo.findTeacherSubscriptionByReceiptHash(data.receipt_hash);
+    if (existing) throw new Error("هذا الإيصال مستخدم مسبقاً — لا يمكن قبول نفس الإيصال أكثر من مرة");
     const id = await harajRepo.insertTeacherSubscription({
       teacher_email: data.email,
       name: data.name,
