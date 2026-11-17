@@ -2,7 +2,6 @@
 // Files travel as base64 over the RPC boundary.
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { createHash } from "node:crypto";
 import { requireAuth } from "./auth-middleware.server";
 import { uploadToR2, signGetUrl, deleteFromR2, makeKey } from "./r2";
 import { insertFile, getFileById, deleteFileRow, getFileByKey } from "./files.repo";
@@ -40,9 +39,19 @@ function b64ToBytes(b64: string): Uint8Array {
   return out;
 }
 
+function toHex(buffer: ArrayBuffer): string {
+  const bytes = new Uint8Array(buffer);
+  let hex = "";
+  for (let i = 0; i < bytes.length; i++) {
+    hex += bytes[i].toString(16).padStart(2, "0");
+  }
+  return hex;
+}
+
 /** SHA-256 fingerprint of the raw file bytes — identifies the same receipt even if renamed. */
-export function sha256Hex(bytes: Uint8Array): string {
-  return createHash("sha256").update(bytes).digest("hex");
+export async function sha256Hex(bytes: Uint8Array): Promise<string> {
+  const hashBuffer = await crypto.subtle.digest("SHA-256", bytes);
+  return toHex(hashBuffer);
 }
 
 /** Upload a file: any authenticated user. Returns file id + key. */
@@ -90,7 +99,7 @@ export const uploadPublicFile = createServerFn({ method: "POST" })
       uploaded_by: null,
     });
     const receipt_hash = (data.purpose === "vip-receipt" || data.purpose === "teacher-receipt")
-      ? sha256Hex(bytes)
+      ? await sha256Hex(bytes)
       : null;
     return { id, key, receipt_hash };
   });
