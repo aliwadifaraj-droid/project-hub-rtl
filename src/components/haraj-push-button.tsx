@@ -1,4 +1,4 @@
-import { Loader2, Smartphone, SmartphoneOff } from "lucide-react";
+import { Loader2, Smartphone, BellOff } from "lucide-react";
 import { usePushNotifications } from "@/hooks/use-push-notifications";
 
 export function HarajPushButton() {
@@ -20,7 +20,7 @@ export function HarajPushButton() {
         title={errorMsg ?? label}
         className="inline-flex items-center gap-1.5 rounded-md border border-amber-500/50 bg-amber-500/10 px-2.5 py-2 text-xs font-semibold text-amber-800 transition hover:bg-amber-500/20 dark:text-amber-200 disabled:cursor-not-allowed disabled:opacity-60"
       >
-        {isBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : isSubscribed ? <SmartphoneOff className="h-4 w-4" /> : <Smartphone className="h-4 w-4" />}
+        {isBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : isSubscribed ? <BellOff className="h-4 w-4" /> : <Smartphone className="h-4 w-4" />}
         <span>{label}</span>
       </button>
       {errorMsg ? <span className="sr-only">{errorMsg}</span> : null}
