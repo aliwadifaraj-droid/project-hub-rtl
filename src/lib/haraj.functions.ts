@@ -8,6 +8,7 @@ import { insertOne as insertNotification } from "./notifications.repo";
 import { resolveStoredFileUrl } from "./storage-url";
 import { deleteFromR2 } from "./r2";
 import { assertEmailAvailable } from "./email-dedup";
+import { sendPushNotification } from "./push.functions";
 
 const registerSchema = z.object({
   full_name: z.string().trim().min(2, "الاسم مطلوب").max(100),
@@ -132,6 +133,16 @@ export const createHarajOffer = createServerFn({ method: "POST" })
         body: data.work_name,
         link: "/haraj/dashboard",
       });
+      try {
+        await sendPushNotification({ data: {
+          userId: t.id,
+          title: "عرض جديد من الإدارة",
+          body: data.work_name,
+          link: "/haraj/dashboard",
+        }});
+      } catch (e) {
+        console.error("push send failed for teacher", t.id, e);
+      }
     }
 
     return { id, ok: true };
@@ -279,6 +290,16 @@ export const assignHarajTeacher = createServerFn({ method: "POST" })
       body: offer.work_name,
       link: "/haraj/dashboard",
     });
+    try {
+      await sendPushNotification({ data: {
+        userId: data.teacher_id,
+        title: "تم تثبيتك على مشروع",
+        body: offer.work_name,
+        link: "/haraj/dashboard",
+      }});
+    } catch (e) {
+      console.error("push send failed for teacher", data.teacher_id, e);
+    }
     return { ok: true };
   });
 
