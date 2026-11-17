@@ -52,6 +52,8 @@ function ensureColumns(): Promise<void> {
     db.execute(`ALTER TABLE vip_subscribers ADD COLUMN ocr_amount TEXT`).catch(() => undefined),
     db.execute(`ALTER TABLE vip_subscribers ADD COLUMN ocr_date TEXT`).catch(() => undefined),
     db.execute(`ALTER TABLE vip_subscribers ADD COLUMN ocr_time TEXT`).catch(() => undefined),
+    db.execute(`ALTER TABLE vip_subscribers ADD COLUMN receipt_hash TEXT`).catch(() => undefined),
+    db.execute(`CREATE UNIQUE INDEX IF NOT EXISTS idx_vip_receipt_hash ON vip_subscribers(receipt_hash) WHERE receipt_hash IS NOT NULL`).catch(() => undefined),
     db.execute(`UPDATE vip_subscribers SET status = 'expired' WHERE status = 'rejected' AND expires_at IS NOT NULL AND datetime(expires_at) <= datetime('now')`).catch(() => undefined),
     db.execute(`CREATE TABLE IF NOT EXISTS project_exclusive (id TEXT PRIMARY KEY, project_id TEXT NOT NULL UNIQUE, vip_start_at TEXT NOT NULL, vip_end_at TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT (datetime('now')))`).catch(() => undefined),
   ]).then(() => undefined);
@@ -195,19 +197,30 @@ export async function listActiveByCity(city: string): Promise<VipSubscriberRow[]
   return rowsToObjects(r).map(decode);
 }
 
+export async function findVipByReceiptHash(receiptHash: string): Promise<VipSubscriberRow | null> {
+  await ensureCityColumn();
+  const r = await db.execute(
+    `SELECT * FROM vip_subscribers WHERE receipt_hash = ? LIMIT 1`,
+    [receiptHash],
+  );
+  const row = rowsToObjects(r)[0];
+  return row ? decode(row) : null;
+}
+
 export async function insertVipSubscriber(input: {
   name: string;
   email: string;
   plan: string;
   city: string;
   receipt_path: string;
+  receipt_hash: string | null;
 }) {
   await ensureCityColumn();
   const id = crypto.randomUUID();
   await db.execute(
-    `INSERT INTO vip_subscribers (id, name, email, plan, city, status, receipt_key, created_at)
-     VALUES (?, ?, ?, ?, ?, 'pending', ?, ?)`,
-    [id, input.name, input.email, input.plan, input.city, input.receipt_path, new Date().toISOString()],
+    `INSERT INTO vip_subscribers (id, name, email, plan, city, status, receipt_key, receipt_hash, created_at)
+     VALUES (?, ?, ?, ?, ?, 'pending', ?, ?, ?)`,
+    [id, input.name, input.email, input.plan, input.city, input.receipt_path, input.receipt_hash, new Date().toISOString()],
   );
   return id;
 }
