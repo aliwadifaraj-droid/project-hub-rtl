@@ -1,0 +1,21 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { requireAuth, requireAdmin } from "./auth-middleware.server";
+import * as harajRepo from "./haraj.repo";
+import { hashPassword, verifyPassword, setSessionCookie, signSessionToken } from "./auth.server";
+import { SAUDI_CITIES } from "./saudi-cities";
+import { insertOne as insertNotification } from "./notifications.repo";
+import { resolveStoredFileUrl } from "./storage-url";
+import { deleteFromR2 } from "./r2";
+import { assertEmailAvailable } from "./email-dedup";
+import { sendPushNotification } from "./push.functions";
+
+const registerSchema = z.object({
+  full_name: z.string().trim().min(2, "الاسم مطلوب").max(100),
+  phone: z.string().trim().regex(/^05\d{8}$/, "يجب أن يبدأ الرقم بـ 05 ويتكون من 10 أرقام"),
+  city: z.string().trim().min(1, "المدينة مطلوبة"),
+  profession: z.string().trim().min(1, "المهنة مطلوبة"),
+  profession_other: z.string().trim().max(100).optional().default(""),
+  email: z.string().trim().email("بريد إلكتروني غير صحيح"),
+  password: z.string().min(6, "كلمة السر يجب أن تكون 6 أحرف على الأقل"),
+});
