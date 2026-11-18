@@ -1,0 +1,27 @@
+{
+  "name": "منصة العمران - لوحة العميل",
+  "short_name": "لوحة العميل",
+  "description": "لوحة العملاء في منصة العمران للمقاولات.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/client-login",
+  "scope": "/client-login",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/f3cf0c36-d7d5-4aee-8c13-493bd552b646/id-preview-02ae6275--14273433-916d-4fa8-a232-1ef6c9dabe2b.lovable.app-1780535238442.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/f3cf0c36-d7d5-4aee-8c13-493bd552b646/id-preview-02ae6275--14273433-916d-4fa8-a232-1ef6c9dabe2b.lovable.app-1780535238442.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

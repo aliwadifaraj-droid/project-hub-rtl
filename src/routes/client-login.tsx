@@ -1,12 +1,21 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { signInClient, signUpClient, getClientSession } from "@/lib/client.functions";
+import { signInClient, signUpClient, getClientSession } from "@lib/client.functions";
 import { SiteHeader } from "@/components/site-header";
 import { SAUDI_CITIES } from "@/lib/saudi-cities";
 import { Loader2, Lock, UserPlus } from "lucide-react";
 
 export const Route = createFileRoute("/client-login")({
+  head: () => ({
+    meta: [
+      { name: "theme-color", content: "#0f172a" },
+      { name: "apple-mobile-web-app-title", content: "لوحة العميل" },
+    ],
+    links: [
+      { rel: "manifest", href: "/manifest-client.json" },
+    ],
+  }),
   component: ClientLoginPage,
 });
 
@@ -25,6 +34,8 @@ function ClientLoginPage() {
   const [bio, setBio] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
+  const [iosHint, setIosHint] = useState(false);
 
   useEffect(() => {
     fetchSession()
@@ -33,6 +44,29 @@ function ClientLoginPage() {
       })
       .catch(() => undefined);
   }, [fetchSession, navigate]);
+
+  useEffect(() => {
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw-client.js").catch(() => {});
+    }
+    const handler = (e: Event) => {
+      e.preventDefault();
+      setDeferredPrompt(e);
+    };
+    window.addEventListener("beforeinstallprompt", handler);
+    return () => window.removeEventListener("beforeinstallprompt", handler);
+  }, []);
+
+  async function handleInstallClick() {
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      setDeferredPrompt(null);
+    } else {
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+      if (isIOS) setIosHint(true);
+    }
+  }
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -189,6 +223,19 @@ function ClientLoginPage() {
               العودة للموقع
             </Link>
           </form>
+
+          <button
+            type="button"
+            onClick={handleInstallClick}
+            className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 py-2.5 text-xs font-semibold text-muted-foreground transition hover:bg-secondary hover:text-foreground"
+          >
+            أضف لوحة العميل للشاشة الرئيسية 📱
+          </button>
+          {iosHint && (
+            <p className="mt-2 text-center text-xs text-muted-foreground">
+              اضغط على زر المشاركة في سفاري ثم «إلى الشاشة الرئيسية»
+            </p>
+          )}
         </div>
       </div>
     </div>
