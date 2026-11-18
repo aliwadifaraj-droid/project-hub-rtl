@@ -1,8 +1,9 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { Eye, HardHat, Loader2, LockKeyhole, Mail } from "lucide-react";
 import { signIn, signUp, getMe } from "@/lib/auth.functions";
+import { SiteHeader } from "@/components/site-header";
+import { Loader2, Lock, UserPlus } from "lucide-react";
 
 export const Route = createFileRoute("/auth")({
   component: AuthPage,
@@ -35,45 +36,5 @@ function AuthPage() {
   }
 
   const isLogin = mode === "login";
-  return <div className="min-h-screen bg-[#F9F5EE] px-4 py-10 text-[#201A17] sm:px-8 sm:py-16" dir="rtl">
-    <main className="mx-auto max-w-2xl">
-      <section className="px-2 py-2 sm:px-8 sm:py-6">
-        <div className="text-center">
-          <div className="mx-auto flex h-32 w-32 items-center justify-center rounded-full border-2 border-[#C19A2E] text-[#C19A2E] sm:h-36 sm:w-36">
-            <HardHat className="h-16 w-16 stroke-[1.25] sm:h-[4.5rem] sm:w-[4.5rem]" />
-          </div>
-          <h2 className="mt-8 text-4xl font-extrabold tracking-tight text-[#B78918] sm:text-5xl">منصة العمران</h2>
-          <p className="mt-3 text-2xl font-semibold text-[#C9B98F] sm:text-3xl">للمشاريع والمقاولات</p>
-          <h1 className="mt-12 text-4xl font-extrabold tracking-tight sm:text-5xl">{isLogin ? "دخول لوحة التحكم" : "إنشاء حساب جديد"}</h1>
-          <p className="mt-6 text-xl text-[#201A17] sm:text-2xl">سجل الدخول إلى حساب الإدارة</p>
-        </div>
-
-        <form onSubmit={onSubmit} className="mt-12 space-y-8">
-          <div>
-            <label htmlFor="admin-email" className="mb-3 block text-right text-2xl font-bold">البريد الإلكتروني *</label>
-            <div className="relative">
-              <Mail className="pointer-events-none absolute right-5 top-1/2 h-8 w-8 -translate-y-1/2 text-[#B78918]" />
-              <input id="admin-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="example@email.com" autoComplete="email" className="h-20 w-full rounded-full border-2 border-[#C19A2E] bg-white px-7 pl-16 pr-20 text-xl outline-none placeholder:text-[#9B9B9B] focus:ring-2 focus:ring-[#C19A2E]" />
-            </div>
-          </div>
-          <div>
-            <label htmlFor="admin-password" className="mb-3 block text-right text-2xl font-bold">كلمة المرور *</label>
-            <div className="relative">
-              <LockKeyhole className="pointer-events-none absolute right-5 top-1/2 h-8 w-8 -translate-y-1/2 text-[#B78918]" />
-              <Eye className="pointer-events-none absolute left-5 top-1/2 h-8 w-8 -translate-y-1/2 text-[#B78918]" />
-              <input id="admin-password" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} minLength={6} placeholder="••••••••" autoComplete="current-password" className="h-20 w-full rounded-full border-2 border-[#C19A2E] bg-white px-7 pl-20 pr-20 text-xl outline-none placeholder:text-[#999999] focus:ring-2 focus:ring-[#C19A2E]" />
-            </div>
-          </div>
-          {error ? <p className="text-center text-sm text-destructive">{error}</p> : null}
-          {info ? <p className="text-center text-sm text-emerald-600">{info}</p> : null}
-          <button type="submit" disabled={loading} className="inline-flex h-20 w-full items-center justify-center gap-3 rounded-2xl bg-[#C19A2E] px-5 text-2xl font-bold text-white transition hover:bg-[#AE881F] disabled:opacity-60">
-            {loading ? <Loader2 className="h-7 w-7 animate-spin" /> : <LockKeyhole className="h-7 w-7" />}
-            {isLogin ? "تسجيل الدخول" : "إنشاء الحساب"}
-          </button>
-          {isLogin ? <Link to="/forgot-password" className="flex h-20 w-full items-center justify-center rounded-2xl border-2 border-[#E2DED6] bg-white text-2xl font-semibold text-[#201A17] transition hover:bg-[#FAF8F3]">نسيت كلمة السر؟</Link> : null}
-          <Link to="/" className="block text-center text-xl text-[#A6802A] transition hover:text-[#80621E]">العودة للموقع</Link>
-        </form>
-      </section>
-    </main>
-  </div>;
+  return <div className="min-h-screen bg-[#F9F5EE]"><SiteHeader /><div className="container mx-auto px-4 py-16"><div className="mx-auto max-w-md rounded-2xl border border-border bg-card p-8 shadow-[var(--shadow-card)]"><div className="mb-6 text-center"><span className="mx-auto mb-3 grid h-[72px] w-[72px] place-items-center rounded-full bg-[image:var(--gradient-accent)] text-accent-foreground"><span className="grid h-10 w-10 place-items-center">{isLogin ? <Lock className="h-10 w-10" /> : <UserPlus className="h-10 w-10" />}</span></span><h1 className="mt-3 whitespace-nowrap text-2xl font-bold">{isLogin ? "دخول لوحة التحكم" : "إنشاء حساب جديد"}</h1></div><form onSubmit={onSubmit} className="space-y-4"><div><label className="mb-1.5 block text-sm font-semibold">البريد الإلكتروني</label><input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="w-full rounded-lg border border-[#C19A2E] bg-background px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-[#C19A2E]" /></div><div><label className="mb-1.5 block text-sm font-semibold">كلمة المرور</label><input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} className="w-full rounded-lg border border-[#C19A2E] bg-background px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-[#C19A2E]" minLength={6} /></div>{error ? <p className="text-sm text-destructive">{error}</p> : null}{info ? <p className="text-sm text-emerald-600">{info}</p> : null}<button type="submit" disabled={loading} className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#C19A2E] px-5 py-3 text-sm font-bold text-background hover:bg-[#C19A2E]/90 disabled:opacity-60">{loading ? <Loader2 className="h-4 w-4 animate-spin" /> : null}{isLogin ? "تسجيل الدخول" : "إنشاء الحساب"}</button>{isLogin ? <Link to="/forgot-password" className="inline-flex w-full items-center justify-center rounded-lg border border-border bg-background px-5 py-2.5 text-sm font-semibold text-foreground hover:bg-secondary">نسيت كلمة السر؟</Link> : null}<Link to="/" className="block text-center text-xs text-muted-foreground hover:text-foreground">العودة للموقع</Link></form></div></div></div>;
 }
