@@ -1,5 +1,5 @@
 // Service Worker for Customer Portal PWA
-const CACHE_NAME = "client-portal-v1";
+const CACHE_NAME = "client-portal-v2";
 const START_URL = "/client-login";
 
 self.addEventListener("install", (event) => {
