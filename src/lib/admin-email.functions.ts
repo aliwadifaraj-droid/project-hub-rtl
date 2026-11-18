@@ -38,7 +38,7 @@ export const adminSendEmailWithImage = createServerFn({ method: "POST" })
     const safeSubject = data.subject.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     const html = `<div dir="rtl" style="font-family:Arial,sans-serif;padding:24px;background:#f9fafb"><div style="max-width:560px;margin:auto;background:#fff;border-radius:8px;padding:24px;border:1px solid #e5e7eb"><h2 style="margin:0 0 12px;color:#1e293b">${safeSubject}</h2><p style="color:#1e293b;line-height:1.9">${safeMessage}</p><hr style="border:none;border-top:1px solid #e5e7eb;margin:20px 0"/><p style="color:#94a3b8;font-size:12px">رسالة من فريق منصة العمران.</p></div></div>`;
     const payload = {
-      from: "Alamran <send@ali-alhaddad.com>",
+      from: "Alamran <noreply@alamran.online>",
       to: [data.to],
       subject: data.subject,
       html,
