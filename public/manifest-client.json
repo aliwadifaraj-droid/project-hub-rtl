@@ -5,7 +5,7 @@
   "lang": "ar",
   "dir": "rtl",
   "start_url": "/client-login",
-  "scope": "/client-login",
+  "scope": "/client-",
   "display": "standalone",
   "background_color": "#0f172a",
   "theme_color": "#0f172a",
