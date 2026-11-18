@@ -121,18 +121,7 @@ function UnifiedLoginPage() {
     };
   }, []);
 
-  async function handleInstallClick() {
-    setInstallMessage(null);
-    if (deferredPrompt) {
-      await deferredPrompt.prompt();
-      const choice = await deferredPrompt.userChoice;
-      setDeferredPrompt(null);
-      if (choice.outcome === "accepted") {
-        setInstallMessage("جارٍ إضافة لوحة العميل إلى الشاشة الرئيسية");
-      }
-      return;
-    }
-
+  function showInstallInstructions() {
     const isStandalone = window.matchMedia("(display-mode: standalone)").matches
       || (navigator as Navigator & { standalone?: boolean }).standalone === true;
     if (isStandalone) {
@@ -146,6 +135,26 @@ function UnifiedLoginPage() {
         ? "اضغط على زر المشاركة في سفاري ثم «إلى الشاشة الرئيسية»"
         : "افتح قائمة المتصفح ثم اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»",
     );
+  }
+
+  async function handleInstallClick() {
+    setInstallMessage(null);
+    if (deferredPrompt) {
+      const promptEvent = deferredPrompt;
+      setDeferredPrompt(null);
+      try {
+        await promptEvent.prompt();
+        const choice = await promptEvent.userChoice;
+        if (choice.outcome === "accepted") {
+          setInstallMessage("جارٍ إضافة لوحة العميل إلى الشاشة الرئيسية");
+        }
+      } catch {
+        showInstallInstructions();
+      }
+      return;
+    }
+
+    showInstallInstructions();
   }
 
   function switchRole(next: Role) {
