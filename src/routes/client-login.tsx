@@ -24,6 +24,10 @@ export const Route = createFileRoute("/client-login")({
 });
 
 type Role = "client" | "owner" | "teacher";
+type InstallPromptEvent = Event & {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
+};
 
 const PROFESSIONS = [
   "مهندس مدني",
@@ -80,8 +84,8 @@ function UnifiedLoginPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
-  const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
-  const [iosHint, setIosHint] = useState(false);
+  const [deferredPrompt, setDeferredPrompt] = useState<InstallPromptEvent | null>(null);
+  const [installMessage, setInstallMessage] = useState<string | null>(null);
 
   useEffect(() => {
     fetchClientSession()
@@ -100,23 +104,48 @@ function UnifiedLoginPage() {
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("/sw-client.js").catch(() => {});
     }
-    const handler = (e: Event) => {
-      e.preventDefault();
-      setDeferredPrompt(e);
+    const handler = (event: Event) => {
+      event.preventDefault();
+      setDeferredPrompt(event as InstallPromptEvent);
+      setInstallMessage(null);
+    };
+    const installedHandler = () => {
+      setDeferredPrompt(null);
+      setInstallMessage("تمت إضافة لوحة العميل إلى الشاشة الرئيسية");
     };
     window.addEventListener("beforeinstallprompt", handler);
-    return () => window.removeEventListener("beforeinstallprompt", handler);
+    window.addEventListener("appinstalled", installedHandler);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", handler);
+      window.removeEventListener("appinstalled", installedHandler);
+    };
   }, []);
 
   async function handleInstallClick() {
+    setInstallMessage(null);
     if (deferredPrompt) {
-      deferredPrompt.prompt();
-      await deferredPrompt.userChoice;
+      await deferredPrompt.prompt();
+      const choice = await deferredPrompt.userChoice;
       setDeferredPrompt(null);
-    } else {
-      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
-      if (isIOS) setIosHint(true);
+      if (choice.outcome === "accepted") {
+        setInstallMessage("جارٍ إضافة لوحة العميل إلى الشاشة الرئيسية");
+      }
+      return;
     }
+
+    const isStandalone = window.matchMedia("(display-mode: standalone)").matches
+      || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+    if (isStandalone) {
+      setInstallMessage("لوحة العميل مضافة بالفعل إلى الشاشة الرئيسية");
+      return;
+    }
+
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+    setInstallMessage(
+      isIOS
+        ? "اضغط على زر المشاركة في سفاري ثم «إلى الشاشة الرئيسية»"
+        : "افتح قائمة المتصفح ثم اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»",
+    );
   }
 
   function switchRole(next: Role) {
@@ -410,9 +439,9 @@ function UnifiedLoginPage() {
           >
             أضف لوحة العميل للشاشة الرئيسية 📱
           </button>
-          {iosHint && (
-            <p className="mt-2 text-center text-xs text-[#8f8174]">
-              اضغط على زر المشاركة في سفاري ثم «إلى الشاشة الرئيسية»
+          {installMessage && (
+            <p className="mt-2 text-center text-xs text-[#8f8174]" role="status">
+              {installMessage}
             </p>
           )}
         </div>
