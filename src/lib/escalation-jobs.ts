@@ -16,7 +16,7 @@ export async function sendWaitingAlert(chatId: string, visitorName: string | nul
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
       body: JSON.stringify({
-        from: "Alamran <send@ali-alhaddad.com>",
+        from: "Alamran <noreply@alamran.online>",
         to: [to],
         subject: priority ? "🚨🚨 عميل ينتظر - أولوية قصوى" : "🚨 عميل ينتظر",
         html: `<p><strong>الاسم:</strong> ${visitorName ?? "زائر"}</p><p><strong>customer_id:</strong> ${chatId}</p>${priority ? "<p><strong>⚠️ العميل كرر طلب الموظف - يرجى الرد بأسرع وقت</strong></p>" : ""}`,
