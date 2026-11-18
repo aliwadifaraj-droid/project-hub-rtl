@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { signInClient, signUpClient, getClientSession } from "@lib/client.functions";
+import { signInClient, signUpClient, getClientSession } from "@/lib/client.functions";
 import { SiteHeader } from "@/components/site-header";
 import { SAUDI_CITIES } from "@/lib/saudi-cities";
 import { Loader2, Lock, UserPlus } from "lucide-react";
