@@ -19,6 +19,7 @@ const CHAT_SEEN_KEY = "team_chat_last_seen";
 export function SiteHeader() {
   const [signedIn, setSignedIn] = useState(false);
   const [open, setOpen] = useState(false);
+  const [isStandalone, setIsStandalone] = useState(false);
   const path = useRouterState({ select: (s) => s.location.pathname });
   const qc = useQueryClient();
   const countUnread = useServerFn(countMyUnreadNotifications);
@@ -28,6 +29,13 @@ export function SiteHeader() {
   const fetchMe = useServerFn(getMe);
   const countChatFn = useServerFn(countUnreadTeamMessages);
   const fetchRoles = useServerFn(getMyRoles);
+
+  useEffect(() => {
+    setIsStandalone(
+      window.matchMedia("(display-mode: standalone)").matches
+        || (navigator as Navigator & { standalone?: boolean }).standalone === true,
+    );
+  }, []);
 
   useEffect(() => {
     let mounted = true;
@@ -104,7 +112,7 @@ export function SiteHeader() {
           <span>العمران</span>
         </Link>
         <nav className="flex items-center gap-1 sm:gap-2">
-          {!hideClientLinks && !onClientPortal && (
+          {!hideClientLinks && !onClientPortal && !isStandalone && (
             <>
               <Link
                 to="/projects"
