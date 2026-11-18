@@ -13,16 +13,16 @@ const projectsQuery = queryOptions({
 });
 
 const slides = [
-  { eyebrow: "لوحة صاحب المشروع", title: "اعرض مشروعك مجاناً", description: "تابع العروض واختر المقاول المناسب.", action: "دخول المالك", href: "https://ali-alhaddad.com/owner-login", color: "from-emerald-800 via-emerald-600 to-emerald-950", icon: House },
-  { eyebrow: "لوحة العملاء", title: "قدّم عرض سعرك على مشاريع حقيقية..", description: "وصل إلى مشاريع حصرية في مدينتك", action: "دخول العملاء", href: "https://ali-alhaddad.com/client-login", color: "from-blue-900 via-blue-700 to-blue-950", icon: BriefcaseBusiness },
-  { eyebrow: "لوحة المعلم", title: "اعرض مهنتك واحصل على فرص", description: "نجار، حداد، بناء، مهندس، كهربائي وأكثر.", action: "دخول المعلم", href: "https://ali-alhaddad.com/haraj", color: "from-orange-800 via-orange-500 to-orange-950", icon: Hammer },
-  { eyebrow: "منصة العمران", title: "المالك والعميل والمعلم معاً", description: "كل أطراف البناء في مكان واحد.", action: "اكتشف المنصة", href: "https://ali-alhaddad.com", color: "from-slate-900 via-cyan-900 to-slate-950", icon: Layers3 },
+  { eyebrow: "لوحة صاحب المشروع", title: "اعرض مشروعك مجاناً", description: "تابع العروض واختر المقاول المناسب.", action: "دخول المالك", href: "https://alamran.online/owner-login", color: "from-emerald-800 via-emerald-600 to-emerald-950", icon: House },
+  { eyebrow: "لوحة العملاء", title: "قدّم عرض سعرك على مشاريع حقيقية..", description: "وصل إلى مشاريع حصرية في مدينتك", action: "دخول العملاء", href: "https://alamran.online/client-login", color: "from-blue-900 via-blue-700 to-blue-950", icon: BriefcaseBusiness },
+  { eyebrow: "لوحة المعلم", title: "اعرض مهنتك واحصل على فرص", description: "نجار، حداد، بناء، مهندس، كهربائي وأكثر.", action: "دخول المعلم", href: "https://alamran.online/haraj", color: "from-orange-800 via-orange-500 to-orange-950", icon: Hammer },
+  { eyebrow: "منصة العمران", title: "المالك والعميل والمعلم معاً", description: "كل أطراف البناء في مكان واحد.", action: "اكتشف المنصة", href: "https://alamran.online", color: "from-slate-900 via-cyan-900 to-slate-950", icon: Layers3 },
 ] as const;
 
 const roles = [
-  { title: "صاحب المشروع", href: "https://ali-alhaddad.com/owner-login", color: "bg-emerald-600", icon: House },
-  { title: "العملاء", href: "https://ali-alhaddad.com/client-login", color: "bg-blue-600", icon: BriefcaseBusiness },
-  { title: "المعلم", href: "https://ali-alhaddad.com/haraj", color: "bg-orange-500", icon: Hammer },
+  { title: "صاحب المشروع", href: "https://alamran.online/owner-login", color: "bg-emerald-600", icon: House },
+  { title: "العملاء", href: "https://alamran.online/client-login", color: "bg-blue-600", icon: BriefcaseBusiness },
+  { title: "المعلم", href: "https://alamran.online/haraj", color: "bg-orange-500", icon: Hammer },
 ] as const;
 
 export const Route = createFileRoute("/")({
