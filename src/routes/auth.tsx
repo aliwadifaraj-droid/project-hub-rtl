@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { Eye, HardHat, Loader2, LockKeyhole, Mail, UserPlus } from "lucide-react";
+import { Eye, HardHat, Loader2, LockKeyhole, Mail } from "lucide-react";
 import { signIn, signUp, getMe } from "@/lib/auth.functions";
 
 export const Route = createFileRoute("/auth")({
@@ -37,7 +37,7 @@ function AuthPage() {
   const isLogin = mode === "login";
   return <div className="min-h-screen bg-[#F9F5EE] px-4 py-10 text-[#201A17] sm:px-8 sm:py-16" dir="rtl">
     <main className="mx-auto max-w-2xl">
-      <section className="rounded-[2rem] border border-[#E6DDCF] bg-white px-6 py-10 shadow-[0_16px_45px_rgba(104,82,42,0.08)] sm:px-14 sm:py-14">
+      <section className="px-2 py-2 sm:px-8 sm:py-6">
         <div className="text-center">
           <div className="mx-auto flex h-32 w-32 items-center justify-center rounded-full border-2 border-[#C19A2E] text-[#C19A2E] sm:h-36 sm:w-36">
             <HardHat className="h-16 w-16 stroke-[1.25] sm:h-[4.5rem] sm:w-[4.5rem]" />
