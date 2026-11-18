@@ -1,5 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Building2, ClipboardList, Megaphone, Bell, MessagesSquare, Briefcase } from "lucide-react";
+import { ClipboardList, Megaphone, Bell, MessagesSquare, Briefcase } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -106,9 +106,11 @@ export function SiteHeader() {
     <header className="sticky top-0 z-40 w-full border-b border-border/60 bg-background/80 backdrop-blur-md">
       <div className="container mx-auto flex h-16 items-center justify-between px-4">
         <Link to="/" className="flex items-center gap-2 font-bold text-lg">
-          <span className="grid h-9 w-9 place-items-center rounded-lg bg-[image:var(--gradient-accent)] text-accent-foreground">
-            <Building2 className="h-5 w-5" />
-          </span>
+          <img
+            src="/Screenshot_٢٠٢٦١١١٨-١٨٣٤٤٢.jpg"
+            alt="منصة العمران"
+            className="h-9 w-9 rounded-lg object-contain"
+          />
           <span>العمران</span>
         </Link>
         <nav className="flex items-center gap-1 sm:gap-2">
