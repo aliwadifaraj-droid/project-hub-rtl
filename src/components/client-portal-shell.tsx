@@ -665,7 +665,7 @@ export function ClientPortalShell() {
                 إيصال معتمد ✓
               </h2>
               <p className="mt-3 text-2xl font-extrabold text-slate-900">منصة العمران</p>
-              <p className="mt-1 text-sm text-slate-400">ali-alhaddad.com</p>
+              <p className="mt-1 text-sm text-slate-400">alamran.online</p>
             </div>
 
             <hr className="my-4 border-dashed border-slate-300" />
