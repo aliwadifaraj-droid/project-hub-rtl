@@ -187,7 +187,7 @@ export const registerPublicUploadedFile = createServerFn({ method: "POST" })
       filename: z.string().min(1).max(200),
       mime: z.string().max(200).optional(),
       size: z.number().int().min(0).max(20 * 1024 * 1024),
-      purpose: z.enum(["project-image", "bid-pdf", "teacher-receipt", "bid-pdf"]).default("other"),
+      purpose: z.enum(["project-image", "bid-pdf", "vip-receipt", "teacher-receipt", "bid-pdf"]).default("other"),
       publicUrl: z.string().url().optional(),
     }).parse(d),
   )
