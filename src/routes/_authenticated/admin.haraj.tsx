@@ -5,7 +5,7 @@ import { useState } from "react";
 import {
   adminListTeachers, deleteTeacher, toggleBanTeacher,
   createHarajOffer, listActiveHarajOffers, deleteHarajOffer, assignHarajTeacher,
-  adminListTeacherSubscriptions, approveTeacherSubscription, rejectTeacherSubscription,
+  adminListTeacherSubscriptions, approveTeacherSubscription, rejectTeacherSubscription, deleteTeacherSubscription,
 } from "@/lib/haraj.functions";
 import { uploadFile as uploadStoredFile } from "@/lib/files.functions";
 import { SAUDI_CITIES } from "@/lib/saudi-cities";
@@ -217,6 +217,7 @@ function TeacherSubscriptionsTab() {
   const listFn = useServerFn(adminListTeacherSubscriptions);
   const approveFn = useServerFn(approveTeacherSubscription);
   const rejectFn = useServerFn(rejectTeacherSubscription);
+  const deleteFn = useServerFn(deleteTeacherSubscription);
   const qc = useQueryClient();
 
   const { data, isLoading, error } = useQuery({
@@ -240,6 +241,15 @@ function TeacherSubscriptionsTab() {
       qc.invalidateQueries({ queryKey: ["admin-teacher-subscriptions"] });
     },
     onError: (e: Error) => toast.error(e.message),
+  });
+
+  const deleteMut = useMutation({
+    mutationFn: (id: string) => deleteFn({ data: { id } }),
+    onSuccess: () => {
+      toast.success("تم حذف الاشتراك والإيصال");
+      qc.invalidateQueries({ queryKey: ["admin-teacher-subscriptions"] });
+    },
+    onError: () => toast.error("تعذر حذف الاشتراك، حاول مرة أخرى"),
   });
 
   const subs = (data ?? []) as Array<{
@@ -331,26 +341,41 @@ function TeacherSubscriptionsTab() {
                 )}
               </td>
               <td className="px-4 py-3">
-                {s.status === "pending" && (
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => approveMut.mutate(s.id)}
-                      disabled={approveMut.isPending || rejectMut.isPending}
-                      className="inline-flex items-center gap-1 rounded-md border border-green-500/40 px-2.5 py-1.5 text-xs font-semibold text-green-600 transition hover:bg-green-500/10 disabled:opacity-60"
-                      title="تفعيل"
-                    >
-                      <Check className="h-3.5 w-3.5" /> تفعيل
-                    </button>
-                    <button
-                      onClick={() => rejectMut.mutate(s.id)}
-                      disabled={approveMut.isPending || rejectMut.isPending}
-                      className="inline-flex items-center gap-1 rounded-md border border-destructive/40 px-2.5 py-1.5 text-xs font-semibold text-destructive transition hover:bg-destructive/10 disabled:opacity-60"
-                      title="رفض"
-                    >
-                      <XCircle className="h-3.5 w-3.5" /> رفض
-                    </button>
-                  </div>
-                )}
+                <div className="flex items-center gap-2">
+                  {s.status === "pending" && (
+                    <>
+                      <button
+                        onClick={() => approveMut.mutate(s.id)}
+                        disabled={approveMut.isPending || rejectMut.isPending || deleteMut.isPending}
+                        className="inline-flex items-center gap-1 rounded-md border border-green-500/40 px-2.5 py-1.5 text-xs font-semibold text-green-600 transition hover:bg-green-500/10 disabled:opacity-60"
+                        title="تفعيل"
+                      >
+                        <Check className="h-3.5 w-3.5" /> تفعيل
+                      </button>
+                      <button
+                        onClick={() => rejectMut.mutate(s.id)}
+                        disabled={approveMut.isPending || rejectMut.isPending || deleteMut.isPending}
+                        className="inline-flex items-center gap-1 rounded-md border border-destructive/40 px-2.5 py-1.5 text-xs font-semibold text-destructive transition hover:bg-destructive/10 disabled:opacity-60"
+                        title="رفض"
+                      >
+                        <XCircle className="h-3.5 w-3.5" /> رفض
+                      </button>
+                    </>
+                  )}
+                  <button
+                    onClick={() => {
+                      if (confirm("حذف هذا الاشتراك نهائياً؟ سيتم حذف الإيصال وكل بيانات الاشتراك.")) {
+                        deleteMut.mutate(s.id);
+                      }
+                    }}
+                    disabled={approveMut.isPending || rejectMut.isPending || deleteMut.isPending}
+                    className="inline-flex items-center gap-1 rounded-md border border-destructive/40 px-2.5 py-1.5 text-xs font-semibold text-destructive transition hover:bg-destructive/10 disabled:opacity-60"
+                    title="حذف الاشتراك والإيصال نهائياً"
+                  >
+                    {deleteMut.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
+                    حذف
+                  </button>
+                </div>
               </td>
             </tr>
           ))}
