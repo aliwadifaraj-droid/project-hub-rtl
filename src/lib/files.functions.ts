@@ -5,7 +5,8 @@ import { z } from "zod";
 import { requireAuth } from "./auth-middleware.server";
 import { uploadToR2, signGetUrl, deleteFromR2, makeKey } from "./r2";
 import { insertFile, getFileById, deleteFileRow, getFileByKey } from "./files.repo";
-import { claimReceiptFingerprint, releaseReceiptFingerprint } from "./receipt-fingerprints.repo";
+import { claimReceiptFingerprint, hasStoredReceiptFingerprint, makeReceiptOcrFingerprint, releaseReceiptFingerprint } from "./receipt-fingerprints.repo";
+import { scanReceiptDataUrl } from "./receipt-ocr";
 
 if (typeof globalThis !== "undefined") {
   (globalThis as typeof globalThis & { fileToBase64?: (file: File) => Promise<string> }).fileToBase64 = (file: File) => new Promise((resolve, reject) => {
@@ -92,7 +93,17 @@ export const uploadPublicFile = createServerFn({ method: "POST" })
     const receiptHash = (data.purpose === "vip-receipt" || data.purpose === "teacher-receipt")
       ? await sha256Hex(bytes)
       : null;
+    const ocrFingerprint = receiptHash
+      ? makeReceiptOcrFingerprint(await scanReceiptDataUrl(`data:${data.mime ?? "application/octet-stream"};base64,${data.data}`))
+      : null;
+    if (receiptHash && await hasStoredReceiptFingerprint(await scanReceiptDataUrl(`data:${data.mime ?? "application/octet-stream"};base64,${data.data}`))) {
+      throw new Error("هذا الإيصال مستخدم مسبقاً");
+    }
     if (receiptHash && !(await claimReceiptFingerprint(receiptHash, data.purpose))) {
+      throw new Error("هذا الإيصال مستخدم مسبقاً");
+    }
+    if (ocrFingerprint && !(await claimReceiptFingerprint(ocrFingerprint, data.purpose))) {
+      await releaseReceiptFingerprint(receiptHash!);
       throw new Error("هذا الإيصال مستخدم مسبقاً");
     }
     const key = data.purpose === "bid-pdf" ? makeKey("bids", data.filename) : data.purpose === "vip-receipt" ? makeKey("vip-receipts", data.filename) : data.purpose === "teacher-receipt" ? makeKey("teacher-receipts", data.filename) : makeKey("submissions", data.filename);
@@ -110,6 +121,7 @@ export const uploadPublicFile = createServerFn({ method: "POST" })
     } catch (error) {
       await deleteFromR2(key).catch(() => undefined);
       if (receiptHash) await releaseReceiptFingerprint(receiptHash).catch(() => undefined);
+      if (ocrFingerprint) await releaseReceiptFingerprint(ocrFingerprint).catch(() => undefined);
       throw error;
     }
   });
