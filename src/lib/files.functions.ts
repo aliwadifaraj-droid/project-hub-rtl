@@ -5,6 +5,7 @@ import { z } from "zod";
 import { requireAuth } from "./auth-middleware.server";
 import { uploadToR2, signGetUrl, deleteFromR2, makeKey } from "./r2";
 import { insertFile, getFileById, deleteFileRow, getFileByKey } from "./files.repo";
+import { claimReceiptFingerprint, releaseReceiptFingerprint } from "./receipt-fingerprints.repo";
 
 if (typeof globalThis !== "undefined") {
   (globalThis as typeof globalThis & { fileToBase64?: (file: File) => Promise<string> }).fileToBase64 = (file: File) => new Promise((resolve, reject) => {
@@ -88,20 +89,29 @@ export const uploadPublicFile = createServerFn({ method: "POST" })
     if ((data.purpose === "vip-receipt" || data.purpose === "teacher-receipt") && !isImage && !isPdf) throw new Error("الإيصال يجب أن يكون صورة أو PDF");
     const max = data.purpose === "bid-pdf" ? 10 * 1024 * 1024 : 5 * 1024 * 1024;
     if (bytes.length > max) throw new Error(data.purpose === "bid-pdf" ? "حجم الملف أكبر من 10MB" : "حجم الملف أكبر من 5MB");
-    const key = data.purpose === "bid-pdf" ? makeKey("bids", data.filename) : data.purpose === "vip-receipt" ? makeKey("vip-receipts", data.filename) : data.purpose === "teacher-receipt" ? makeKey("teacher-receipts", data.filename) : makeKey("submissions", data.filename);
-    await uploadToR2({ key, body: bytes, contentType: data.mime });
-    const id = await insertFile({
-      r2_key: key,
-      filename: data.filename,
-      mime: data.mime ?? null,
-      size: bytes.length,
-      purpose: data.purpose,
-      uploaded_by: null,
-    });
-    const receipt_hash = (data.purpose === "vip-receipt" || data.purpose === "teacher-receipt")
+    const receiptHash = (data.purpose === "vip-receipt" || data.purpose === "teacher-receipt")
       ? await sha256Hex(bytes)
       : null;
-    return { id, key, receipt_hash };
+    if (receiptHash && !(await claimReceiptFingerprint(receiptHash, data.purpose))) {
+      throw new Error("هذا الإيصال مستخدم مسبقاً");
+    }
+    const key = data.purpose === "bid-pdf" ? makeKey("bids", data.filename) : data.purpose === "vip-receipt" ? makeKey("vip-receipts", data.filename) : data.purpose === "teacher-receipt" ? makeKey("teacher-receipts", data.filename) : makeKey("submissions", data.filename);
+    try {
+      await uploadToR2({ key, body: bytes, contentType: data.mime });
+      const id = await insertFile({
+        r2_key: key,
+        filename: data.filename,
+        mime: data.mime ?? null,
+        size: bytes.length,
+        purpose: data.purpose,
+        uploaded_by: null,
+      });
+      return { id, key, receipt_hash: receiptHash };
+    } catch (error) {
+      await deleteFromR2(key).catch(() => undefined);
+      if (receiptHash) await releaseReceiptFingerprint(receiptHash).catch(() => undefined);
+      throw error;
+    }
   });
 
 /** Get a short-lived signed URL for a stored file by id or key. */
@@ -177,7 +187,7 @@ export const registerPublicUploadedFile = createServerFn({ method: "POST" })
       filename: z.string().min(1).max(200),
       mime: z.string().max(200).optional(),
       size: z.number().int().min(0).max(20 * 1024 * 1024),
-      purpose: z.enum(["project-image", "bid-pdf", "vip-receipt", "teacher-receipt", "bid-pdf"]).default("other"),
+      purpose: z.enum(["project-image", "bid-pdf", "teacher-receipt", "bid-pdf"]).default("other"),
       publicUrl: z.string().url().optional(),
     }).parse(d),
   )
