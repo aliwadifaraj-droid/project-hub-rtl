@@ -407,6 +407,14 @@ export const deleteTeacherSubscription = createServerFn({ method: "POST" })
         console.error("failed to delete receipt from R2", e);
       });
     }
+    // Release the receipt fingerprint so the same receipt can be used again
+    try {
+      const { releaseReceiptFingerprintsForReceiptHash } = await import("./receipt-fingerprints.repo");
+      const receiptHash = await harajRepo.getTeacherSubscriptionReceiptHashById(data.id);
+      if (receiptHash) await releaseReceiptFingerprintsForReceiptHash(receiptHash);
+    } catch (e) {
+      console.error("failed to release receipt fingerprint", e);
+    }
     await harajRepo.deleteTeacherSubscription(data.id);
     return { ok: true };
   });

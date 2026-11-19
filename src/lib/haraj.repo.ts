@@ -535,6 +535,13 @@ export async function getTeacherSubscriptionById(id: string): Promise<TeacherSub
   return rows[0] ? decodeTeacherSubscription(rows[0]) : null;
 }
 
+export async function getTeacherSubscriptionReceiptHashById(id: string): Promise<string | null> {
+  await ensureTeacherSubscriptionTable();
+  const r = await db.execute(`SELECT receipt_hash FROM teacher_subscriptions WHERE id = ? LIMIT 1`, [id]);
+  const row = rowsToObjects<RawRow>(r)[0];
+  return row?.receipt_hash ? String(row.receipt_hash) : null;
+}
+
 export async function deleteTeacherSubscription(id: string): Promise<void> {
   await ensureTeacherSubscriptionTable();
   await db.execute(`DELETE FROM teacher_subscriptions WHERE id = ?`, [id]);
