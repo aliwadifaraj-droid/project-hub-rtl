@@ -6,9 +6,9 @@ import { getMyRoles } from "@/lib/admin.functions";
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
   beforeLoad: async () => {
-    const [me, roles] = await Promise.all([getMe(), getMyRoles()]);
-    if (!me || !roles.includes("admin")) throw redirect({ to: "/auth" });
-    return { user: me, roles };
+    const [me, roleResult] = await Promise.all([getMe(), getMyRoles()]);
+    if (!me || !roleResult.roles.includes("admin")) throw redirect({ to: "/auth" });
+    return { user: me, roles: roleResult.roles };
   },
   pendingComponent: AdminVerificationLoading,
   component: () => <Outlet />,

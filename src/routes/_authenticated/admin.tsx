@@ -24,30 +24,6 @@ export const Route = createFileRoute("/_authenticated/admin")({
   component: AdminLayout,
 });
 
-function VerificationGate() {
-  useEffect(() => {
-    const html = document.documentElement;
-    const body = document.body;
-    const previousHtmlOverscroll = html.style.overscrollBehaviorY;
-    const previousBodyOverscroll = body.style.overscrollBehaviorY;
-    html.style.overscrollBehaviorY = "none";
-    body.style.overscrollBehaviorY = "none";
-    return () => {
-      html.style.overscrollBehaviorY = previousHtmlOverscroll;
-      body.style.overscrollBehaviorY = previousBodyOverscroll;
-    };
-  }, []);
-
-  return (
-    <main className="flex min-h-screen items-center justify-center bg-background px-6" dir="rtl" aria-busy="true">
-      <div className="flex flex-col items-center gap-4 text-center text-foreground">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-muted border-t-primary" aria-hidden="true" />
-        <p>جارٍ التحقق من صلاحيات الدخول...</p>
-      </div>
-    </main>
-  );
-}
-
 function AdminLayout() {
   const navigate = useNavigate();
   const path = useRouterState({ select: (s) => s.location.pathname });
@@ -65,37 +41,14 @@ function AdminLayout() {
   const countContactsFn = useServerFn(countContactMessages);
   const doTestPush = useServerFn(testPush);
   const qc = useQueryClient();
-  const rolesQuery = useQuery({
+  const { data: roles } = useQuery({
     queryKey: ["my-roles"],
     queryFn: () => getRoles(),
     staleTime: 0,
     refetchOnMount: "always",
     refetchOnWindowFocus: true,
   });
-  const roles = rolesQuery.data;
-
-  // UI stays hidden until the server re-confirms the admin role on every
-  // mount; the cached roles value alone must never render the panel.
-  const [verified, setVerified] = useState(false);
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const res = await rolesQuery.refetch();
-        if (cancelled) return;
-        if (hasAdminRole(res.data)) setVerified(true);
-        else navigate({ to: "/auth", replace: true });
-      } catch {
-        if (!cancelled) navigate({ to: "/auth", replace: true });
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [navigate]);
-
-  const isAdmin = verified && hasAdminRole(roles);
+  const isAdmin = hasAdminRole(roles);
   const primaryRole = isAdmin ? "admin" : roles?.[0];
   const roleLabel = getRoleLabel(primaryRole);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -103,7 +56,7 @@ function AdminLayout() {
   const { data: pendingCount = 0 } = useQuery({
     queryKey: ["pending-ads-count"],
     queryFn: () => countPending(),
-    enabled: isAdmin,
+    enabled: !!roles && roles.length > 0,
     refetchInterval: 30000,
   });
   const { data: pendingProjectsCount = 0 } = useQuery({
@@ -115,7 +68,7 @@ function AdminLayout() {
   const { data: unreadCount = 0 } = useQuery({
     queryKey: ["notif-unread-count"],
     queryFn: () => countUnread(),
-    enabled: isAdmin,
+    enabled: !!roles && roles.length > 0,
     refetchInterval: 30000,
   });
   const { data: teamChatUnread = 0, refetch: refetchTeamChatUnread } = useQuery({
@@ -134,7 +87,7 @@ function AdminLayout() {
       const res = await countOpenSupport();
       return res.count;
     },
-    enabled: isAdmin,
+    enabled: !!roles && roles.length > 0,
     refetchInterval: 2000,
   });
   const { data: openTicketsCount = 0 } = useQuery({
@@ -163,10 +116,6 @@ function AdminLayout() {
     enabled: isAdmin,
     refetchInterval: 30000,
   });
-
-  if (!verified) {
-    return <VerificationGate />;
-  }
 
   function handleContactBellClick() {
     if (typeof window !== "undefined") {
