@@ -315,3 +315,20 @@ export async function updateVipStatus(id: string, status: "active" | "rejected")
   const row = rowsToObjects(r)[0];
   return row ? decode(row) : null;
 }
+
+export async function findVipById(id: string): Promise<VipSubscriberRow | null> {
+  await ensureCityColumn();
+  const r = await db.execute(`SELECT * FROM vip_subscribers WHERE id = ? LIMIT 1`, [id]);
+  const row = rowsToObjects(r)[0];
+  return row ? decode(row) : null;
+}
+
+export async function deleteVipSubscriberRow(id: string): Promise<void> {
+  await ensureCityColumn();
+  await db.execute(`DELETE FROM vip_subscribers WHERE id = ?`, [id]);
+}
+
+export async function deleteVipTokensByEmail(email: string): Promise<void> {
+  await db.execute(`DELETE FROM vip_tokens WHERE vip_email = ?`, [email]);
+}
+
