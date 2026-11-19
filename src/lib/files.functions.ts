@@ -93,10 +93,11 @@ export const uploadPublicFile = createServerFn({ method: "POST" })
     const receiptHash = (data.purpose === "vip-receipt" || data.purpose === "teacher-receipt")
       ? await sha256Hex(bytes)
       : null;
-    const ocrFingerprint = receiptHash
-      ? makeReceiptOcrFingerprint(await scanReceiptDataUrl(`data:${data.mime ?? "application/octet-stream"};base64,${data.data}`))
+    const ocrResult = receiptHash
+      ? await scanReceiptDataUrl(`data:${data.mime ?? "application/octet-stream"};base64,${data.data}`)
       : null;
-    if (receiptHash && await hasStoredReceiptFingerprint(await scanReceiptDataUrl(`data:${data.mime ?? "application/octet-stream"};base64,${data.data}`))) {
+    const ocrFingerprint = ocrResult ? makeReceiptOcrFingerprint(ocrResult) : null;
+    if (ocrResult && ocrFingerprint && await hasStoredReceiptFingerprint(ocrResult)) {
       throw new Error("هذا الإيصال مستخدم مسبقاً");
     }
     if (receiptHash && !(await claimReceiptFingerprint(receiptHash, data.purpose))) {
