@@ -345,7 +345,24 @@ export const deleteVipSubscriber = createServerFn({ method: "POST" })
       }
     }
 
-    // 2. Delete VIP tokens linked to this subscriber's email
+    // 2. Release the receipt fingerprint so the same receipt can be used again
+    try {
+      const { releaseReceiptFingerprint, releaseReceiptFingerprintsForReceiptHash, makeReceiptOcrFingerprint } =
+        await import("./receipt-fingerprints.repo");
+      const receiptHash = await vipRepo.getVipReceiptHashById(data.id);
+      if (receiptHash) await releaseReceiptFingerprintsForReceiptHash(receiptHash);
+      const ocrFingerprint = makeReceiptOcrFingerprint({
+        bank: row.ocr_bank,
+        amount: row.ocr_amount ? Number(row.ocr_amount) : null,
+        date: row.ocr_date,
+        time: row.ocr_time,
+      });
+      if (ocrFingerprint) await releaseReceiptFingerprint(ocrFingerprint);
+    } catch (e) {
+      console.error("[deleteVipSubscriber] fingerprint release failed", e);
+    }
+
+    // 3. Delete VIP tokens linked to this subscriber's email
     if (row.email) {
       try {
         await vipRepo.deleteVipTokensByEmail(row.email);
@@ -354,7 +371,7 @@ export const deleteVipSubscriber = createServerFn({ method: "POST" })
       }
     }
 
-    // 3. Delete the subscriber row from the database
+    // 4. Delete the subscriber row from the database
     await vipRepo.deleteVipSubscriberRow(data.id);
 
     return { ok: true };
@@ -368,4 +385,3 @@ export const cronVipExpiry = createServerFn({ method: "GET" }).handler(async () 
   const result = await runVipExpiryCheckRaw();
   return { ok: true, ...result };
 });
-

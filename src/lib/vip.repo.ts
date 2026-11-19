@@ -323,6 +323,13 @@ export async function findVipById(id: string): Promise<VipSubscriberRow | null> 
   return row ? decode(row) : null;
 }
 
+export async function getVipReceiptHashById(id: string): Promise<string | null> {
+  await ensureCityColumn();
+  const r = await db.execute(`SELECT receipt_hash FROM vip_subscribers WHERE id = ? LIMIT 1`, [id]);
+  const row = rowsToObjects<{ receipt_hash: string | null }>(r)[0];
+  return row?.receipt_hash ? String(row.receipt_hash) : null;
+}
+
 export async function deleteVipSubscriberRow(id: string): Promise<void> {
   await ensureCityColumn();
   await db.execute(`DELETE FROM vip_subscribers WHERE id = ?`, [id]);
@@ -331,4 +338,3 @@ export async function deleteVipSubscriberRow(id: string): Promise<void> {
 export async function deleteVipTokensByEmail(email: string): Promise<void> {
   await db.execute(`DELETE FROM vip_tokens WHERE vip_email = ?`, [email]);
 }
-
