@@ -325,6 +325,41 @@ export async function runVipExpiryCheckRaw(): Promise<{
   return { processed: soon.length, expired, emailed, expiredEmailed, expiredEmailFailed, reminderEmailFailed };
 }
 
+export const deleteVipSubscriber = createServerFn({ method: "POST" })
+  .middleware([requireAdmin])
+  .inputValidator((data: { id: string }) => {
+    if (!data?.id?.trim()) throw new Error("id مطلوب");
+    return { id: data.id.trim() };
+  })
+  .handler(async ({ data }) => {
+    const row = await vipRepo.findVipById(data.id);
+    if (!row) throw new Error("المشترك غير موجود");
+
+    // 1. Delete receipt file from R2
+    if (row.receipt_path) {
+      try {
+        const { deleteFromR2 } = await import("./r2");
+        await deleteFromR2(row.receipt_path);
+      } catch (e) {
+        console.error("[deleteVipSubscriber] R2 delete failed", e);
+      }
+    }
+
+    // 2. Delete VIP tokens linked to this subscriber's email
+    if (row.email) {
+      try {
+        await vipRepo.deleteVipTokensByEmail(row.email);
+      } catch (e) {
+        console.error("[deleteVipSubscriber] token delete failed", e);
+      }
+    }
+
+    // 3. Delete the subscriber row from the database
+    await vipRepo.deleteVipSubscriberRow(data.id);
+
+    return { ok: true };
+  });
+
 export const testVipExpiry = createServerFn({ method: "POST" })
   .middleware([requireAdmin])
   .handler(async () => runVipExpiryCheckRaw());
@@ -333,3 +368,4 @@ export const cronVipExpiry = createServerFn({ method: "GET" }).handler(async () 
   const result = await runVipExpiryCheckRaw();
   return { ok: true, ...result };
 });
+
