@@ -17,7 +17,10 @@ function ensureReceiptFingerprintTable(): Promise<void> {
       purpose TEXT NOT NULL,
       created_at TEXT NOT NULL
     )
-  `).then(() => undefined);
+  `).then(async () => {
+    await db.execute(`ALTER TABLE receipt_fingerprints ADD COLUMN file_hash TEXT`).catch(() => undefined);
+    return undefined as void;
+  });
   return tableReady;
 }
 
@@ -42,12 +45,12 @@ export function makeReceiptOcrFingerprint(receipt: ReceiptOcrFingerprint): strin
   return `ocr:v1:${normalizeText(receipt.bank)}:${amount}:${date}:${time}`;
 }
 
-export async function claimReceiptFingerprint(fingerprint: string, purpose: string): Promise<boolean> {
+export async function claimReceiptFingerprint(fingerprint: string, purpose: string, fileHash?: string | null): Promise<boolean> {
   await ensureReceiptFingerprintTable();
   const result = await db.execute(
-    `INSERT OR IGNORE INTO receipt_fingerprints (fingerprint, purpose, created_at)
-     VALUES (?, ?, ?)`,
-    [fingerprint, purpose, new Date().toISOString()],
+    `INSERT OR IGNORE INTO receipt_fingerprints (fingerprint, purpose, file_hash, created_at)
+     VALUES (?, ?, ?, ?)`,
+    [fingerprint, purpose, fileHash ?? null, new Date().toISOString()],
   );
   return Number(result.rowsAffected ?? 0) === 1;
 }
@@ -55,6 +58,15 @@ export async function claimReceiptFingerprint(fingerprint: string, purpose: stri
 export async function releaseReceiptFingerprint(fingerprint: string): Promise<void> {
   await ensureReceiptFingerprintTable();
   await db.execute("DELETE FROM receipt_fingerprints WHERE fingerprint = ?", [fingerprint]);
+}
+
+/** Release every fingerprint tied to a receipt file hash (the hash itself + its OCR fingerprint). */
+export async function releaseReceiptFingerprintsForReceiptHash(receiptHash: string): Promise<void> {
+  await ensureReceiptFingerprintTable();
+  await db.execute(
+    "DELETE FROM receipt_fingerprints WHERE fingerprint = ? OR file_hash = ?",
+    [receiptHash, receiptHash],
+  );
 }
 
 export async function hasStoredReceiptFingerprint(receipt: ReceiptOcrFingerprint): Promise<boolean> {
