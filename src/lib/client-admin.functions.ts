@@ -4,6 +4,7 @@ import { requireAdmin } from "./auth-middleware.server";
 import { deleteUser as deleteUserRow } from "./users.repo";
 import * as clientRepo from "./client.repo";
 import * as clientsRepo from "./clients.repo";
+import * as blockedRepo from "./blocked.repo";
 
 export const adminDeleteClient = createServerFn({ method: "POST" })
   .middleware([requireAdmin])
@@ -13,6 +14,7 @@ export const adminDeleteClient = createServerFn({ method: "POST" })
     const userId = await clientRepo.deleteClientProfileByEmail(data.email);
     await clientsRepo.deleteClientByEmail(data.email);
     if (userId) await deleteUserRow(userId);
+    await blockedRepo.removeBlockedUser({ email: data.email });
     return { ok: true as const };
   });
 
