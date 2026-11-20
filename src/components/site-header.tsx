@@ -129,6 +129,12 @@ export function SiteHeader() {
                 <Megaphone className="h-4 w-4" /> الإعلانات
               </Link>
               <Link
+                to="/about"
+                className="inline-flex items-center gap-1 rounded-md bg-[image:var(--gradient-accent)] px-2 sm:px-3 py-2 text-sm font-bold text-accent-foreground shadow-sm transition hover:opacity-90 data-[status=active]:opacity-100"
+              >
+                من نحن
+              </Link>
+              <Link
                 to="/my-requests"
                 className="inline-flex items-center gap-1 rounded-md px-2 sm:px-3 py-2 text-sm font-medium text-muted-foreground transition hover:text-foreground data-[status=active]:text-foreground"
               >
