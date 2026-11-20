@@ -1,19 +1,111 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireAdmin } from "./auth-middleware.server";
-import { deleteUser as deleteUserRow } from "./users.repo";
+import { deleteUser as deleteUserRow, findUserByEmail } from "./users.repo";
+import { db, rowsToObjects } from "./db";
+import { requireAuth } from "./auth-middleware.server";
 import * as clientRepo from "./client.repo";
 import * as clientsRepo from "./clients.repo";
 import * as blockedRepo from "./blocked.repo";
+
+type ClientReference = {
+  column: string;
+  value: string;
+  caseInsensitive?: boolean;
+};
+
+async function tableExists(table: string): Promise<boolean> {
+  const result = await db.execute(
+    "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ? LIMIT 1",
+    [table],
+  );
+  return rowsToObjects(result).length > 0;
+}
+
+async function deleteRows(table: string, references: ClientReference[]): Promise<void> {
+  if (!(await tableExists(table))) return;
+  const columns = new Set(
+    rowsToObjects<{ name: string }>(await db.execute(`PRAGMA table_info(${table})`)).map((row) => String(row.name)),
+  );
+  const matching = references.filter((reference) => columns.has(reference.column));
+  if (!matching.length) return;
+  await db.execute(
+    `DELETE FROM ${table} WHERE ${matching
+      .map((reference) => reference.caseInsensitive ? `LOWER(${reference.column}) = LOWER(?)` : `${reference.column} = ?`)
+      .join(" OR ")}`,
+    matching.map((reference) => reference.value),
+  );
+}
+
+async function deleteClientRelatedRecords(userId: string | null, email: string): Promise<void> {
+  const id = userId ?? "";
+  const clientEmail = email.trim();
+
+  await deleteRows("user_push_subscriptions", [{ column: "user_id", value: id }]);
+  await deleteRows("push_subscriptions", [{ column: "user_id", value: id }]);
+  await deleteRows("password_reset_tokens", [{ column: "user_id", value: id }]);
+  await deleteRows("notifications", [
+    { column: "user_id", value: id },
+    { column: "email", value: clientEmail, caseInsensitive: true },
+  ]);
+  await deleteRows("project_requests", [{ column: "email", value: clientEmail, caseInsensitive: true }]);
+  await deleteRows("offers", [{ column: "email", value: clientEmail, caseInsensitive: true }]);
+  await deleteRows("vip_subscribers", [
+    { column: "user_id", value: id },
+    { column: "email", value: clientEmail, caseInsensitive: true },
+  ]);
+  await deleteRows("meetings", [{ column: "client_email", value: clientEmail, caseInsensitive: true }]);
+  await deleteRows("messages", [
+    { column: "from_user", value: id },
+    { column: "to_user", value: id },
+  ]);
+  await deleteRows("support_chats", [{ column: "user_id", value: id }]);
+
+  if (id && (await tableExists("tickets")) && (await tableExists("ticket_messages"))) {
+    await db.execute(
+      `DELETE FROM ticket_messages
+       WHERE ticket_id IN (SELECT id FROM tickets WHERE user_id = ? AND user_role = 'client')`,
+      [id],
+    );
+  }
+  await deleteRows("tickets", [{ column: "user_id", value: id }]);
+
+  if (id && (await tableExists("approval_tokens"))) {
+    if (await tableExists("approval_installments")) {
+      await db.execute(
+        `DELETE FROM approval_installments
+         WHERE token_id IN (SELECT id FROM approval_tokens WHERE user_id = ? OR client_id = ?)`,
+        [id, id],
+      );
+    }
+    if (await tableExists("approval_receipts")) {
+      await db.execute(
+        `DELETE FROM approval_receipts
+         WHERE token_id IN (SELECT id FROM approval_tokens WHERE user_id = ? OR client_id = ?)`,
+        [id, id],
+      );
+    }
+    await db.execute(
+      "DELETE FROM approval_tokens WHERE user_id = ? OR client_id = ?",
+      [id, id],
+    );
+  }
+}
 
 export const adminDeleteClient = createServerFn({ method: "POST" })
   .middleware([requireAdmin])
   .inputValidator((d: { email: string }) =>
     z.object({ email: z.string().trim().email() }).parse(d))
   .handler(async ({ data }) => {
-    const userId = await clientRepo.deleteClientProfileByEmail(data.email);
+    const profileUserId = await clientRepo.deleteClientProfileByEmail(data.email);
+    const client = await clientsRepo.findClientByEmail(data.email);
+    const legacyUser = await findUserByEmail(data.email);
+    const userId = profileUserId ?? client?.id ?? legacyUser?.id ?? null;
+
+    await deleteClientRelatedRecords(userId, data.email);
     await clientsRepo.deleteClientByEmail(data.email);
-    if (userId) await deleteUserRow(userId);
+    if (profileUserId) await deleteUserRow(profileUserId);
+    if (legacyUser && legacyUser.id !== profileUserId) await deleteUserRow(legacyUser.id);
     await blockedRepo.removeBlockedUser({ email: data.email });
     return { ok: true as const };
   });
