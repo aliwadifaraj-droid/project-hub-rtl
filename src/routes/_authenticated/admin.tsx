@@ -11,7 +11,7 @@ import { countUnreadTeamMessages } from "@/lib/chat.functions";
 import { adminCountOpenSupportChats } from "@/lib/support.functions";
 import { adminCountUnreadTickets } from "@/lib/tickets.functions";
 import { testPush } from "@/lib/push-test.functions";
-import { getRoleLabel, hasAdminRole } from "@/lib/role-label";
+import { getRoleLabel, hasAdminRole } from "@lib/role-label";
 import { Building2, ClipboardList, Users, LogOut, FolderKanban, MessageSquare, UserCircle, MessagesSquare, Megaphone, Bell, ClipboardCheck, Check, Star, Mail, Settings2, Headphones, Bot, Lock, FileText, Eye, Send, Ticket, BadgeCheck, UserCog, Hammer, Video } from "lucide-react";
 import { Toaster } from "@/components/ui/sonner";
 import { SupportWidget } from "@/components/support-widget";
@@ -27,6 +27,7 @@ export const Route = createFileRoute("/_authenticated/admin")({
 function AdminLayout() {
   const navigate = useNavigate();
   const path = useRouterState({ select: (s) => s.location.pathname });
+  const { user } = Route.useRouteContext();
   const getRoles = useServerFn(getMyRoles);
   const countPending = useServerFn(countPendingAds);
   const countPendingProj = useServerFn(countPendingProjects);
@@ -44,6 +45,7 @@ function AdminLayout() {
   const { data: roles } = useQuery({
     queryKey: ["my-roles"],
     queryFn: () => getRoles(),
+    initialData: user?.roles as string[] | undefined,
     staleTime: 0,
     refetchOnMount: "always",
     refetchOnWindowFocus: true,
@@ -117,6 +119,18 @@ function AdminLayout() {
     refetchInterval: 30000,
   });
 
+  void refetchTeamChatUnread;
+  void refetchSupportEscalated;
+  void refetchContact;
+
+  if (!roles) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-secondary/30">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
   function handleContactBellClick() {
     if (typeof window !== "undefined") {
       localStorage.setItem(CONTACT_SEEN_KEY, new Date().toISOString());
@@ -133,6 +147,7 @@ function AdminLayout() {
 
   async function logout() {
     await doSignOut();
+    qc.removeQueries({ queryKey: ["my-roles"] });
     navigate({ to: "/auth", replace: true });
   }
 
