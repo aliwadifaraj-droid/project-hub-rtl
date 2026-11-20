@@ -10,6 +10,18 @@ export const Route = createFileRoute("/auth")({
   component: AuthPage,
 });
 
+const SESSION_RETRY_DELAYS_MS = [100, 250, 500] as const;
+
+async function getConfirmedSession(getMe: () => ReturnType<typeof getMe>) {
+  let me = await getMe();
+  for (const delay of SESSION_RETRY_DELAYS_MS) {
+    if (me) break;
+    await new Promise<void>((resolve) => setTimeout(resolve, delay));
+    me = await getMe();
+  }
+  return me;
+}
+
 function AuthPage() {
   const navigate = useNavigate();
   const doSignIn = useServerFn(signIn);
@@ -38,7 +50,7 @@ function AuthPage() {
     try {
       if (mode === "login") await doSignIn({ data: { email, password } });
       else await doSignUp({ data: { email, password } });
-      const me = await doGetMe();
+      const me = await getConfirmedSession(doGetMe);
       if (!me) throw new Error("تعذر تأكيد جلسة الدخول");
       qc.removeQueries({ queryKey: ["my-roles"] });
       navigate({ to: "/admin", replace: true });
