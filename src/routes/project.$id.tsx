@@ -1,11 +1,12 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useSuspenseQuery, useQuery, queryOptions } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { getProject, getMyRoles, getExclusiveStatus } from "@/lib/admin.functions";
 import { getMyVipStatus } from "@/lib/vip.functions";
+import { trackVisit } from "@/lib/visits.functions";
 import { hasAdminRole } from "@/lib/role-label";
-import { resolveImage } from "@/data/projects";
+import { resolveImage } from "@data/projects";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { ProjectStatusBadge } from "@/components/project-status-badge";
@@ -50,12 +51,20 @@ function ProjectDetail() {
   const { data: project } = useSuspenseQuery(projectQuery(id));
   const getRoles = useServerFn(getMyRoles);
   const getVipStatus = useServerFn(getMyVipStatus);
+  const trackVisitFn = useServerFn(trackVisit);
   const { data: roles } = useQuery({
     queryKey: ["my-roles"],
     queryFn: () => getRoles(),
     retry: false,
   });
   const isAdmin = hasAdminRole(roles);
+
+  const trackedRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (trackedRef.current === id) return;
+    trackedRef.current = id;
+    trackVisitFn({ data: { projectId: id } }).catch(() => undefined);
+  }, [id, trackVisitFn]);
 
   const projectExclusiveUntil = (project as { exclusive_until?: string | null }).exclusive_until ?? null;
   const isExclusive = !!(project as { is_exclusive?: boolean }).is_exclusive && projectExclusiveUntil

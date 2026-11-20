@@ -6,11 +6,12 @@ import { upsertProject, deleteProject, listProjects, getMyRoles, getMyUserId } f
 import { listAllProjectVipStatus } from "@/lib/vip.functions";
 import { uploadFile as uploadStoredFile } from "@/lib/files.functions";
 import { hasAdminRole } from "@/lib/role-label";
-import { buildR2Url } from "@/data/projects";
+import { buildR2Url } from "@data/projects";
 import { ProjectStatusBadge } from "@/components/project-status-badge";
 import { Loader2, Pencil, Trash2, Plus, Upload, X, Copy, Check, Share2, Eye, Crown } from "lucide-react";
 import { toast } from "sonner";
 import { AdminProjectStatus } from "@/components/admin-project-status";
+import { AdminVisitCounter } from "@/components/admin-visit-counter";
 import { SAUDI_CITIES } from "@/lib/saudi-cities";
 
 export const Route = createFileRoute("/_authenticated/admin/projects")({
@@ -76,7 +77,9 @@ function ProjectsAdminPage() {
 
   return (
     <div>
-      <div className="mb-6 flex items-center justify-between">
+      {isAdmin ? <AdminVisitCounter /> : null}
+
+      <div className="mb-6 mt-6 flex items-center justify-between">
         <h1 className="text-2xl font-bold">إدارة المشاريع ({data?.length ?? 0})</h1>
         <button
           onClick={() => setEditing({ name: "", description: "", location: "", duration: "", cover_image: "", images: [] })}
