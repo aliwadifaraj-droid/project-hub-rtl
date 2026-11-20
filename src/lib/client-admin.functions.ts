@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireAdmin } from "./auth-middleware.server";
 import { deleteUser as deleteUserRow } from "./users.repo";
 import * as clientRepo from "./client.repo";
+import * as clientsRepo from "./clients.repo";
 
 export const adminDeleteClient = createServerFn({ method: "POST" })
   .middleware([requireAdmin])
@@ -10,6 +11,7 @@ export const adminDeleteClient = createServerFn({ method: "POST" })
     z.object({ email: z.string().trim().email() }).parse(d))
   .handler(async ({ data }) => {
     const userId = await clientRepo.deleteClientProfileByEmail(data.email);
+    await clientsRepo.deleteClientByEmail(data.email);
     if (userId) await deleteUserRow(userId);
     return { ok: true as const };
   });
