@@ -6,7 +6,7 @@ import { getProject, getMyRoles, getExclusiveStatus } from "@/lib/admin.function
 import { getMyVipStatus } from "@/lib/vip.functions";
 import { trackVisit } from "@/lib/visits.functions";
 import { hasAdminRole } from "@/lib/role-label";
-import { resolveImage } from "@data/projects";
+import { resolveImage } from "@/data/projects";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { ProjectStatusBadge } from "@/components/project-status-badge";
