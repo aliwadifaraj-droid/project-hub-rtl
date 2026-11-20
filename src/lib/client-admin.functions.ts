@@ -3,7 +3,6 @@ import { z } from "zod";
 import { requireAdmin } from "./auth-middleware.server";
 import { deleteUser as deleteUserRow, findUserByEmail } from "./users.repo";
 import { db, rowsToObjects } from "./db";
-import { requireAuth } from "./auth-middleware.server";
 import * as clientRepo from "./client.repo";
 import * as clientsRepo from "./clients.repo";
 import * as blockedRepo from "./blocked.repo";
@@ -22,11 +21,15 @@ async function tableExists(table: string): Promise<boolean> {
   return rowsToObjects(result).length > 0;
 }
 
-async function deleteRows(table: string, references: ClientReference[]): Promise<void> {
-  if (!(await tableExists(table))) return;
-  const columns = new Set(
+async function tableColumns(table: string): Promise<Set<string>> {
+  return new Set(
     rowsToObjects<{ name: string }>(await db.execute(`PRAGMA table_info(${table})`)).map((row) => String(row.name)),
   );
+}
+
+async function deleteRows(table: string, references: ClientReference[]): Promise<void> {
+  if (!(await tableExists(table))) return;
+  const columns = await tableColumns(table);
   const matching = references.filter((reference) => columns.has(reference.column));
   if (!matching.length) return;
   await db.execute(
@@ -59,36 +62,51 @@ async function deleteClientRelatedRecords(userId: string | null, email: string):
     { column: "from_user", value: id },
     { column: "to_user", value: id },
   ]);
+
+  if (id && (await tableExists("support_chats")) && (await tableExists("support_messages"))) {
+    await db.execute(
+      `DELETE FROM support_messages
+       WHERE chat_id IN (SELECT id FROM support_chats WHERE user_id = ?)`,
+      [id],
+    );
+  }
   await deleteRows("support_chats", [{ column: "user_id", value: id }]);
 
   if (id && (await tableExists("tickets")) && (await tableExists("ticket_messages"))) {
     await db.execute(
       `DELETE FROM ticket_messages
-       WHERE ticket_id IN (SELECT id FROM tickets WHERE user_id = ? AND user_role = 'client')`,
+       WHERE ticket_id IN (SELECT id FROM tickets WHERE user_id = ?)`,
       [id],
     );
   }
   await deleteRows("tickets", [{ column: "user_id", value: id }]);
 
   if (id && (await tableExists("approval_tokens"))) {
-    if (await tableExists("approval_installments")) {
-      await db.execute(
-        `DELETE FROM approval_installments
-         WHERE token_id IN (SELECT id FROM approval_tokens WHERE user_id = ? OR client_id = ?)`,
-        [id, id],
-      );
+    const tokenColumns = await tableColumns("approval_tokens");
+    const clientColumns = ["user_id", "client_id"].filter((column) => tokenColumns.has(column));
+    if (clientColumns.length > 0) {
+      const tokenWhere = clientColumns.map((column) => `${column} = ?`).join(" OR ");
+      const tokenArgs = clientColumns.map(() => id);
+      if (await tableExists("approval_installments")) {
+        await db.execute(
+          `DELETE FROM approval_installments
+           WHERE token_id IN (SELECT id FROM approval_tokens WHERE ${tokenWhere})`,
+          tokenArgs,
+        );
+      }
+      if (await tableExists("approval_receipts")) {
+        const receiptColumns = await tableColumns("approval_receipts");
+        const tokenColumn = receiptColumns.has("token_id") ? "token_id" : receiptColumns.has("approval_token_id") ? "approval_token_id" : null;
+        if (tokenColumn) {
+          await db.execute(
+            `DELETE FROM approval_receipts
+             WHERE ${tokenColumn} IN (SELECT id FROM approval_tokens WHERE ${tokenWhere})`,
+            tokenArgs,
+          );
+        }
+      }
+      await db.execute(`DELETE FROM approval_tokens WHERE ${tokenWhere}`, tokenArgs);
     }
-    if (await tableExists("approval_receipts")) {
-      await db.execute(
-        `DELETE FROM approval_receipts
-         WHERE token_id IN (SELECT id FROM approval_tokens WHERE user_id = ? OR client_id = ?)`,
-        [id, id],
-      );
-    }
-    await db.execute(
-      "DELETE FROM approval_tokens WHERE user_id = ? OR client_id = ?",
-      [id, id],
-    );
   }
 }
 
