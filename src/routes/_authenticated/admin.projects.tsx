@@ -6,7 +6,7 @@ import { upsertProject, deleteProject, listProjects, getMyRoles, getMyUserId } f
 import { listAllProjectVipStatus } from "@/lib/vip.functions";
 import { uploadFile as uploadStoredFile } from "@/lib/files.functions";
 import { hasAdminRole } from "@/lib/role-label";
-import { buildR2Url } from "@data/projects";
+import { buildR2Url } from "@/data/projects";
 import { ProjectStatusBadge } from "@/components/project-status-badge";
 import { Loader2, Pencil, Trash2, Plus, Upload, X, Copy, Check, Share2, Eye, Crown } from "lucide-react";
 import { toast } from "sonner";
