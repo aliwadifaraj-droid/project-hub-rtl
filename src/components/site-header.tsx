@@ -106,11 +106,13 @@ export function SiteHeader() {
     <header className="sticky top-0 z-40 w-full border-b border-border/60 bg-background/80 backdrop-blur-md">
       <div className="container mx-auto flex h-16 items-center justify-between px-4">
         <Link to="/" className="flex items-center gap-2 font-bold text-lg">
-          <img
-            src="/Screenshot_٢٠٢٦١١١٨-١٨٣٤٤٢.jpg"
-            alt="منصة العمران"
-            className="h-9 w-9 rounded-lg object-contain"
-          />
+          <span className="relative h-14 w-10 overflow-hidden rounded-lg" aria-hidden="true">
+            <img
+              src="/IMG-20261120-WA8955.jpg"
+              alt=""
+              className="absolute left-1/2 top-0 h-auto w-[72px] max-w-none -translate-x-1/2"
+            />
+          </span>
           <span>العمران</span>
         </Link>
         <nav className="flex items-center gap-1 sm:gap-2">
