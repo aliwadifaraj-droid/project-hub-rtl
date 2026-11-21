@@ -171,10 +171,6 @@ function UnifiedLoginPage() {
       if (role === "client") {
         if (mode === "login") {
           await doSignInClient({ data: { email, password } });
-          const session = await fetchClientSession();
-          if (!session) {
-            throw new Error("حسابك موقوف حالياً. لا يمكنك الدخول إلى لوحة العملاء.");
-          }
         } else {
           if (!companyName.trim()) throw new Error("اسم الشركة مطلوب");
           if (!phone.trim()) throw new Error("رقم الجوال مطلوب");
