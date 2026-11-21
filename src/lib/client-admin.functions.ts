@@ -129,12 +129,18 @@ export const adminDeleteClient = createServerFn({ method: "POST" })
       (id): id is string => Boolean(id),
     );
 
-    await deleteClientRelatedRecords(userIds, data.email);
     await clientRepo.deleteClientProfileByEmail(data.email);
     await clientsRepo.deleteClientByEmail(data.email);
     if (profileUserId) await deleteUserRow(profileUserId);
     if (legacyUser && legacyUser.id !== profileUserId) await deleteUserRow(legacyUser.id);
     await blockedRepo.removeBlockedUser({ email: data.email });
+
+    try {
+      await deleteClientRelatedRecords(userIds, data.email);
+    } catch (error) {
+      console.error("[adminDeleteClient] related record cleanup failed", error);
+    }
+
     return { ok: true as const };
   });
 
