@@ -171,6 +171,10 @@ function UnifiedLoginPage() {
       if (role === "client") {
         if (mode === "login") {
           await doSignInClient({ data: { email, password } });
+          const session = await fetchClientSession();
+          if (!session) {
+            throw new Error("حسابك موقوف حالياً. لا يمكنك الدخول إلى لوحة العملاء.");
+          }
         } else {
           if (!companyName.trim()) throw new Error("اسم الشركة مطلوب");
           if (!phone.trim()) throw new Error("رقم الجوال مطلوب");
@@ -242,6 +246,33 @@ function UnifiedLoginPage() {
               <h1 className="text-3xl font-black tracking-tight sm:text-4xl">منصة العمران</h1>
             </div>
             <p className="text-sm font-medium text-[#8a7a6d]">سجّل الدخول إلى حسابك</p>
+          </div>
+
+          <div className="mb-7 grid grid-cols-3 gap-2.5" role="tablist" aria-label="نوع الحساب">
+            {(Object.keys(ROLE_META) as Role[]).map((r) => {
+              const meta = ROLE_META[r];
+              const Icon = meta.icon;
+              const active = role === r;
+              return (
+                <button
+                  key={r}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => switchRole(r)}
+                  className={`flex min-h-14 items-center justify-center rounded-xl border px-2 py-3 text-sm font-bold transition-all duration-200 sm:text-base ${
+                    active
+                      ? "border-[#a97925] bg-[#b88326] text-white shadow-[0_6px_14px_rgba(169,121,37,0.22)]"
+                      : "border-[#eee4d9] bg-[#f3ece4] text-[#654923] hover:border-[#d6bd9b] hover:bg-[#eee2d4]"
+                  }`}
+                >
+                  <span className="hidden"><Icon className="h-5 w-5" /></span>
+                  {meta.label.replace(" — حراج المعلمين", "")}
+                </button>
+              );
+            })}
+          </div>
+
           </div>
 
           <div className="mb-7 grid grid-cols-3 gap-2.5" role="tablist" aria-label="نوع الحساب">
