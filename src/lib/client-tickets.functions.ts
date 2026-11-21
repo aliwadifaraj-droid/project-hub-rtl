@@ -5,6 +5,7 @@ import * as clientRepo from "./client.repo";
 import * as ticketsRepo from "./tickets.repo";
 import { appendClientTicketReply } from "./client-ticket-replies.repo";
 import { db, rowsToObjects } from "./db";
+import { isBlocked } from "./blocked.repo";
 
 const TICKET_DAILY_LIMIT = 3;
 
@@ -13,7 +14,7 @@ async function getRequiredClientProfile(): Promise<clientRepo.ClientProfile> {
   if (!claims) throw new Error("يجب تسجيل الدخول");
   const profile = await clientRepo.getClientProfile(claims.sub) ?? await clientRepo.getClientProfileByEmail(claims.email);
   if (!profile) throw new Error("جلسة العميل غير صالحة");
-  if (profile.status === "blocked") throw new Error("حسابك موقوف. لا يمكنك إنشاء تذاكر حالياً");
+  if (await isBlocked(null, claims.email)) throw new Error("حسابك موقوف. لا يمكنك إنشاء تذاكر حالياً");
   return profile;
 }
 
