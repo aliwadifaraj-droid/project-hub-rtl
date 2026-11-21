@@ -4,6 +4,7 @@
 import bcrypt from "bcryptjs";
 import { SignJWT, jwtVerify } from "jose";
 import { getRequest, setResponseHeader } from "@tanstack/react-start/server";
+import { isBlocked } from "./blocked.repo";
 
 type ClientStatusCache = {
   sub: string;
@@ -32,7 +33,7 @@ export async function verifyPassword(pw: string, hash: string): Promise<boolean>
 }
 
 export type SessionClaims = {
-  sub: string;   // user id
+  sub: string;
   email: string;
   roles: string[];
 };
@@ -59,7 +60,6 @@ export async function verifySessionToken(token: string): Promise<SessionClaims |
   }
 }
 
-/** Parse the incoming request cookie header for our session cookie. */
 export function readSessionCookie(): string | null {
   const req = getRequest();
   const header = req?.headers?.get?.("cookie");
@@ -71,29 +71,14 @@ export function readSessionCookie(): string | null {
   return null;
 }
 
-async function isClientBlocked(sub: string): Promise<boolean> {
-  const now = Date.now();
-  const cached = clientStatusCache.get(sub);
-  if (cached && now - cached.checkedAt < CLIENT_STATUS_TTL_MS) {
-    return cached.status === "blocked";
-  }
+async function isClientBlocked(email: string): Promise<boolean> {
   try {
-    const { db, rowsToObjects } = await import("./db");
-    const result = await db.execute(
-      `SELECT status FROM client_profiles WHERE user_id = ? LIMIT 1`,
-      [sub],
-    );
-    const row = rowsToObjects<{ status: string }>(result)[0];
-    const status = row?.status ?? "active";
-    clientStatusCache.set(sub, { sub, status, checkedAt: now });
-    return status === "blocked";
+    return await isBlocked(null, email);
   } catch {
     return false;
   }
 }
 
-// The teachers session sub is the login-table id, which differs from the
-// teachers_market row id, so the ban check must look the teacher up by email.
 async function isTeacherBanned(sub: string, email: string): Promise<boolean> {
   const now = Date.now();
   const cached = clientStatusCache.get(`teacher:${sub}`);
@@ -119,14 +104,13 @@ async function isTeacherBanned(sub: string, email: string): Promise<boolean> {
   }
 }
 
-/** Read and validate the current session (or null). */
 export async function getSessionClaims(): Promise<SessionClaims | null> {
   const token = readSessionCookie();
   if (!token) return null;
   const claims = await verifySessionToken(token);
   if (!claims) return null;
   if (claims.roles?.includes("client")) {
-    const blocked = await isClientBlocked(claims.sub);
+    const blocked = await isClientBlocked(claims.email);
     if (blocked) return null;
   }
   if (claims.roles?.includes("teacher")) {
@@ -136,7 +120,6 @@ export async function getSessionClaims(): Promise<SessionClaims | null> {
   return claims;
 }
 
-/** Set the session cookie on the outgoing response. */
 export function setSessionCookie(token: string) {
   const req = getRequest();
   const isHttps = req?.url?.startsWith("https://") ?? false;
