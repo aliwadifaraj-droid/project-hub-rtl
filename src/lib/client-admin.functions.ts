@@ -125,7 +125,9 @@ export const adminDeleteClient = createServerFn({ method: "POST" })
     const client = await clientsRepo.findClientByEmail(data.email);
     const legacyUser = await findUserByEmail(data.email);
     const profileUserId = profile?.user_id ?? null;
-    const userIds = [profileUserId, client?.id ?? null, legacyUser?.id ?? null];
+    const userIds = [profileUserId, client?.id ?? null, legacyUser?.id ?? null].filter(
+      (id): id is string => Boolean(id),
+    );
 
     await deleteClientRelatedRecords(userIds, data.email);
     await clientRepo.deleteClientProfileByEmail(data.email);
