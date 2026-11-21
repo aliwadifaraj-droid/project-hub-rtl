@@ -1,8 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 209 256" role="img" aria-labelledby="title desc">
   <title id="title">شعار منصة العمران</title>
-  <desc id="desc">رمز مبنى منصة العمران</desc>
+  <desc id="desc">شعار منصة العمران</desc>
   <rect width="209" height="256" rx="36" fill="#f0a523"/>
-  <path d="M43 226V113l61-55 62 55v113h-34v-69H77v69H43Zm51-96h20V99l-10-9-10 9v31Zm-34 72h18v-28H60v28Zm82 0h18v-28h-18v28Z" fill="#fff"/>
-  <path d="M104 68v-24M85 82 68 64M123 82l17-18" fill="none" stroke="#fff" stroke-linecap="round" stroke-width="9"/>
-  <path d="M42 238h125" fill="none" stroke="#fff" stroke-linecap="round" stroke-width="8"/>
+  <path d="M43 187V91l61-55 62 55v96h-34v-57H77v57H43Zm51-80h20V77l-10-9-10 9v30Zm-34 58h18v-24H60v24Zm82 0h18v-24h-18v24Z" fill="#fff"/>
+  <path d="M104 40V20M85 54 68 37M123 54l17-17" fill="none" stroke="#fff" stroke-linecap="round" stroke-width="8"/>
+  <path d="M31 198h147" fill="none" stroke="#fff" stroke-linecap="round" stroke-width="7"/>
+  <text x="104.5" y="230" fill="#fff" font-family="Arial, sans-serif" font-size="20" font-weight="700" text-anchor="middle">العمران</text>
 </svg>
