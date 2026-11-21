@@ -3,7 +3,7 @@ export function SiteFooter() {
     <footer className="border-t border-border/60 bg-secondary/40 mt-20">
       <div className="container mx-auto px-4 py-8 text-center text-sm text-muted-foreground">
         <img
-          src="/alamran-logo.svg"
+          src="/IMG-20261121-WA1869.jpg"
           alt="شعار منصة العمران"
           className="mx-auto mb-3 h-20 w-20 rounded-lg object-contain"
         />
