@@ -40,6 +40,9 @@ export type SessionClaims = {
 };
 
 export async function signSessionToken(claims: SessionClaims): Promise<string> {
+  if (claims.roles?.includes("client") && await isClientBlocked(claims.email)) {
+    throw new Error("حسابك موقوف حالياً. لا يمكنك الدخول إلى لوحة العملاء");
+  }
   return new SignJWT(claims as unknown as Record<string, unknown>)
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
