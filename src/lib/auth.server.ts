@@ -5,6 +5,7 @@ import bcrypt from "bcryptjs";
 import { SignJWT, jwtVerify } from "jose";
 import { getRequest, setResponseHeader } from "@tanstack/react-start/server";
 import { isBlocked } from "./blocked.repo";
+import { getClientProfileByEmail } from "./client.repo";
 
 type ClientStatusCache = {
   sub: string;
@@ -73,7 +74,11 @@ export function readSessionCookie(): string | null {
 
 async function isClientBlocked(email: string): Promise<boolean> {
   try {
-    return await isBlocked(null, email);
+    const [legacyBlocked, profile] = await Promise.all([
+      isBlocked(null, email),
+      getClientProfileByEmail(email),
+    ]);
+    return legacyBlocked || profile?.status === "blocked";
   } catch {
     return false;
   }
