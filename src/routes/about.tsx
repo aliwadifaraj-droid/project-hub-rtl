@@ -56,6 +56,8 @@ const stats = [
   { value: "+350", label: "مقاول مصنّف مسجل" },
   { value: "+40", label: "مشروع" },
   { value: "24/7", label: "متابعة من فريق العمل" },
+  { value: "+252", label: "معلم ومهندس مسجل لدينا" },
+  { value: "+155", label: "صاحب مشروع مسجل" },
 ];
 
 function AboutPage() {
