@@ -107,7 +107,7 @@ export function SiteHeader() {
       <div className="container mx-auto flex h-16 items-center justify-between px-4">
         <Link to="/" className="flex items-center gap-2 font-bold text-lg">
           <img
-            src="/alamran-logo.svg"
+            src="/IMG-20261121-WA1869.jpg"
             alt="شعار منصة العمران"
             className="h-14 w-14 rounded-lg object-contain"
           />
