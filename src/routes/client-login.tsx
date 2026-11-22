@@ -23,6 +23,11 @@ const ROLE_META: Record<Role, { label: string; description: string; icon: typeof
 };
 const PROFESSIONS = ["مهندس مدني", "مهندس معماري", "حداد", "نجار", "بناء", "كهربائي", "سباك", "مليس", "دهان", "أخرى"];
 const HARAJ_CITIES = ["الرياض", "جدة", "مكة المكرمة", "المدينة المنورة", "الدمام", "الخبر", "الطائف", "أبها", "تبوك", "حائل", "جازان", "نجران", "بريدة", "الخرج", "ينبع", "الأحساء"];
+const inputClass = "w-full rounded-2xl border border-[#d9cdbf] bg-[#fffdfa] px-4 py-3.5 text-sm text-[#3a2615] outline-none focus:border-[#a97925] focus:ring-2 focus:ring-[#a97925]/15";
+
+function Field({ label, children }: { label: string; children: React.ReactNode }): React.ReactElement {
+  return <div><label className="mb-1.5 block text-sm font-semibold">{label}</label>{children}</div>;
+}
 
 function UnifiedLoginPage() {
   const navigate = useNavigate();
@@ -63,8 +68,6 @@ function UnifiedLoginPage() {
       if (role === "client") {
         if (mode === "login") {
           await doSignInClient({ data: { email, password } });
-          // The server has already validated blocked accounts and set the session cookie.
-          // Reading the session in the same turn can see the previous request cookie.
           navigate({ to: "/client-portal", replace: true });
           return;
         }
@@ -123,6 +126,3 @@ function UnifiedLoginPage() {
     </div>
   );
 }
-
-const inputClass = "w-full rounded-2xl border border-[#d9cdbf] bg-[#fffdfa] px-4 py-3.5 text-sm text-[#3a2615] outline-none focus:border-[#a97925] focus:ring-2 focus:ring-[#a97925]/15";
-function Field({ label, children }: { label: string; children: React.ReactNode }): React.ReactElement { return <div><label className="mb-1.5 block text-sm font-semibold">{label}</label>{children}</div>; }
