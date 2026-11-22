@@ -24,9 +24,20 @@ const ROLE_META: Record<Role, { label: string; description: string; icon: typeof
 const PROFESSIONS = ["مهندس مدني", "مهندس معماري", "حداد", "نجار", "بناء", "كهربائي", "سباك", "مليس", "دهان", "أخرى"];
 const HARAJ_CITIES = ["الرياض", "جدة", "مكة المكرمة", "المدينة المنورة", "الدمام", "الخبر", "الطائف", "أبها", "تبوك", "حائل", "جازان", "نجران", "بريدة", "الخرج", "ينبع", "الأحساء"];
 const inputClass = "w-full rounded-2xl border border-[#d9cdbf] bg-[#fffdfa] px-4 py-3.5 text-sm text-[#3a2615] outline-none focus:border-[#a97925] focus:ring-2 focus:ring-[#a97925]/15";
+const OWNER_SESSION_RETRY_DELAYS_MS = [100, 250, 500] as const;
 
 function Field({ label, children }: { label: string; children: React.ReactNode }): React.ReactElement {
   return <div><label className="mb-1.5 block text-sm font-semibold">{label}</label>{children}</div>;
+}
+
+async function getConfirmedOwnerSession(fetchOwnerSession: () => Promise<Awaited<ReturnType<typeof getProjectOwnerSession>>>) {
+  let session = await fetchOwnerSession();
+  for (const delay of OWNER_SESSION_RETRY_DELAYS_MS) {
+    if (session) break;
+    await new Promise<void>((resolve) => setTimeout(resolve, delay));
+    session = await fetchOwnerSession();
+  }
+  return session;
 }
 
 function UnifiedLoginPage() {
@@ -85,6 +96,8 @@ function UnifiedLoginPage() {
           if (!city) throw new Error("المدينة مطلوبة");
           await doSignUpOwner({ data: { email, password, company_name: companyName, phone, city, cr_number: crNumber, bio } });
         }
+        const ownerSession = await getConfirmedOwnerSession(fetchOwnerSession);
+        if (!ownerSession) throw new Error("تعذر تأكيد جلسة الدخول");
         navigate({ to: "/project-owner", replace: true }); return;
       }
       if (mode === "login") {
