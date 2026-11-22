@@ -13,7 +13,7 @@ async function sendResendEmail(opts) {
         Authorization: `Bearer ${apiKey}`
       },
       body: JSON.stringify({
-        from: "Alamran <send@ali-alhaddad.com>",
+        from: "Alamran <noreply@alamran.online>",
         to: [opts.to],
         subject: opts.subject,
         html: opts.html

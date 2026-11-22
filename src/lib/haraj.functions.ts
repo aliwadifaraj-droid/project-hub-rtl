@@ -8,6 +8,7 @@ import { insertOne as insertNotification } from "./notifications.repo";
 import { resolveStoredFileUrl } from "./storage-url";
 import { deleteFromR2 } from "./r2";
 import { assertEmailAvailable } from "./email-dedup";
+import { sendPushNotification } from "./push.functions";
 
 const registerSchema = z.object({
   full_name: z.string().trim().min(2, "الاسم مطلوب").max(100),
@@ -37,9 +38,12 @@ export const signInTeacher = createServerFn({ method: "POST" })
     if (!teacher || !(await verifyPassword(data.password, teacher.password_hash))) {
       throw new Error("بيانات الدخول غير صحيحة");
     }
+    const market = await harajRepo.findTeacherByEmail(data.email);
+    if (market?.status === "banned") {
+      throw new Error("تم حظر هذا الحساب من قبل الإدارة");
+    }
     const token = await signSessionToken({ sub: teacher.id, email: teacher.email, roles: ["teacher"] });
     setSessionCookie(token);
-    const market = await harajRepo.findTeacherByEmail(data.email);
     return { ok: true, name: market?.full_name ?? "" };
   });
 
@@ -49,11 +53,17 @@ async function withRegistrationDate<T extends { email: string; created_at: strin
   return { ...teacher, created_at: login?.created_at ?? "" };
 }
 
+async function requireActiveTeacher(email: string): Promise<{ id: string; full_name: string }> {
+  const teacher = await harajRepo.findTeacherByEmail(email);
+  if (!teacher) throw new Error("لم يتم العثور على بيانات التسجيل");
+  if (teacher.status === "banned") throw new Error("تم حظر هذا الحساب من قبل الإدارة");
+  return teacher;
+}
+
 export const getMyTeacherProfile = createServerFn({ method: "GET" })
   .middleware([requireAuth])
   .handler(async ({ context }) => {
-    const teacher = await harajRepo.findTeacherByEmail(context.email);
-    if (!teacher) throw new Error("لم يتم العثور على بيانات التسجيل");
+    const teacher = await requireActiveTeacher(context.email);
     return withRegistrationDate(teacher);
   });
 
@@ -123,6 +133,16 @@ export const createHarajOffer = createServerFn({ method: "POST" })
         body: data.work_name,
         link: "/haraj/dashboard",
       });
+      try {
+        await sendPushNotification({ data: {
+          userId: t.id,
+          title: "عرض جديد من الإدارة",
+          body: data.work_name,
+          link: "/haraj/dashboard",
+        }});
+      } catch (e) {
+        console.error("push send failed for teacher", t.id, e);
+      }
     }
 
     return { id, ok: true };
@@ -180,8 +200,7 @@ function getInterestBlockReason(offerCity: string, subscriptionCity: string | nu
 export const getMyHarajOffers = createServerFn({ method: "GET" })
   .middleware([requireAuth])
   .handler(async ({ context }) => {
-    const teacher = await harajRepo.findTeacherByEmail(context.email);
-    if (!teacher) throw new Error("لم يتم العثور على بيانات التسجيل");
+    const teacher = await requireActiveTeacher(context.email);
     const subscriptionCity = await getTeacherSubscriptionCity(context.email);
     const offers = await harajRepo.listActiveHarajOffers();
     const result = await Promise.all(
@@ -211,8 +230,7 @@ export const getMyHarajOffers = createServerFn({ method: "GET" })
 export const getMyHarajTasks = createServerFn({ method: "GET" })
   .middleware([requireAuth])
   .handler(async ({ context }) => {
-    const teacher = await harajRepo.findTeacherByEmail(context.email);
-    if (!teacher) throw new Error("لم يتم العثور على بيانات التسجيل");
+    const teacher = await requireActiveTeacher(context.email);
     const offers = await harajRepo.listAssignedOffersForTeacher(teacher.id);
     const result = await Promise.all(
       offers.map(async (o) => {
@@ -233,8 +251,7 @@ export const expressHarajInterest = createServerFn({ method: "POST" })
   .middleware([requireAuth])
   .inputValidator((d: unknown) => interestSchema.parse(d))
   .handler(async ({ data, context }) => {
-    const teacher = await harajRepo.findTeacherByEmail(context.email);
-    if (!teacher) throw new Error("لم يتم العثور على بيانات التسجيل");
+    const teacher = await requireActiveTeacher(context.email);
     const offer = await harajRepo.getHarajOfferById(data.offer_id);
     if (!offer) throw new Error("العرض غير موجود");
     if (offer.status !== "active") throw new Error("هذا العرض لم يعد متاحاً");
@@ -273,6 +290,16 @@ export const assignHarajTeacher = createServerFn({ method: "POST" })
       body: offer.work_name,
       link: "/haraj/dashboard",
     });
+    try {
+      await sendPushNotification({ data: {
+        userId: data.teacher_id,
+        title: "تم تثبيتك على مشروع",
+        body: offer.work_name,
+        link: "/haraj/dashboard",
+      }});
+    } catch (e) {
+      console.error("push send failed for teacher", data.teacher_id, e);
+    }
     return { ok: true };
   });
 
@@ -284,17 +311,21 @@ const subscribeSchema = z.object({
   plan: z.string().trim().min(1, "اختر الباقة"),
   city: z.string().trim().min(1, "اختر المدينة"),
   receipt_path: z.string().trim().min(1, "إيصال التحويل مطلوب"),
+  receipt_hash: z.string().trim().min(1, "بصمة الإيصال مفقودة — أعد رفع الإيصال وحاول مجدداً"),
 });
 
 export const submitTeacherSubscription = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => subscribeSchema.parse(d))
   .handler(async ({ data }) => {
+    const existing = await harajRepo.findTeacherSubscriptionByReceiptHash(data.receipt_hash);
+    if (existing) throw new Error("هذا الإيصال مستخدم مسبقاً — لا يمكن قبول نفس الإيصال أكثر من مرة");
     const id = await harajRepo.insertTeacherSubscription({
       teacher_email: data.email,
       name: data.name,
       plan: data.plan,
       city: data.city,
       receipt_path: data.receipt_path,
+      receipt_hash: data.receipt_hash ?? null,
     });
     const admins = (await (await import("./users.repo")).listUsersWithRoles(500)).filter((u) => u.roles.includes("admin"));
     if (admins.length > 0) {
@@ -362,5 +393,28 @@ export const rejectTeacherSubscription = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => z.object({ id: z.string() }).parse(d))
   .handler(async ({ data }) => {
     await harajRepo.updateTeacherSubscriptionStatus(data.id, "rejected");
+    return { ok: true };
+  });
+
+export const deleteTeacherSubscription = createServerFn({ method: "POST" })
+  .middleware([requireAdmin])
+  .inputValidator((d: unknown) => z.object({ id: z.string() }).parse(d))
+  .handler(async ({ data }) => {
+    const sub = await harajRepo.getTeacherSubscriptionById(data.id);
+    if (!sub) throw new Error("الاشتراك غير موجود");
+    if (sub.receipt_path) {
+      await deleteFromR2(sub.receipt_path).catch((e) => {
+        console.error("failed to delete receipt from R2", e);
+      });
+    }
+    // Release the receipt fingerprint so the same receipt can be used again
+    try {
+      const { releaseReceiptFingerprintsForReceiptHash } = await import("./receipt-fingerprints.repo");
+      const receiptHash = await harajRepo.getTeacherSubscriptionReceiptHashById(data.id);
+      if (receiptHash) await releaseReceiptFingerprintsForReceiptHash(receiptHash);
+    } catch (e) {
+      console.error("failed to release receipt fingerprint", e);
+    }
+    await harajRepo.deleteTeacherSubscription(data.id);
     return { ok: true };
   });

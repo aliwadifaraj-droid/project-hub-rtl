@@ -5,6 +5,8 @@ import { z } from "zod";
 import { requireAuth } from "./auth-middleware.server";
 import { uploadToR2, signGetUrl, deleteFromR2, makeKey } from "./r2";
 import { insertFile, getFileById, deleteFileRow, getFileByKey } from "./files.repo";
+import { claimReceiptFingerprint, hasStoredReceiptFingerprint, makeReceiptOcrFingerprint, releaseReceiptFingerprint } from "./receipt-fingerprints.repo";
+import { scanReceiptDataUrl } from "./receipt-ocr";
 
 if (typeof globalThis !== "undefined") {
   (globalThis as typeof globalThis & { fileToBase64?: (file: File) => Promise<string> }).fileToBase64 = (file: File) => new Promise((resolve, reject) => {
@@ -37,6 +39,21 @@ function b64ToBytes(b64: string): Uint8Array {
   const out = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
   return out;
+}
+
+function toHex(buffer: ArrayBuffer): string {
+  const bytes = new Uint8Array(buffer);
+  let hex = "";
+  for (let i = 0; i < bytes.length; i++) {
+    hex += bytes[i].toString(16).padStart(2, "0");
+  }
+  return hex;
+}
+
+/** SHA-256 fingerprint of the raw file bytes — identifies the same receipt even if renamed. */
+export async function sha256Hex(bytes: Uint8Array): Promise<string> {
+  const hashBuffer = await crypto.subtle.digest("SHA-256", bytes);
+  return toHex(hashBuffer);
 }
 
 /** Upload a file: any authenticated user. Returns file id + key. */
@@ -73,17 +90,41 @@ export const uploadPublicFile = createServerFn({ method: "POST" })
     if ((data.purpose === "vip-receipt" || data.purpose === "teacher-receipt") && !isImage && !isPdf) throw new Error("الإيصال يجب أن يكون صورة أو PDF");
     const max = data.purpose === "bid-pdf" ? 10 * 1024 * 1024 : 5 * 1024 * 1024;
     if (bytes.length > max) throw new Error(data.purpose === "bid-pdf" ? "حجم الملف أكبر من 10MB" : "حجم الملف أكبر من 5MB");
+    const receiptHash = (data.purpose === "vip-receipt" || data.purpose === "teacher-receipt")
+      ? await sha256Hex(bytes)
+      : null;
+    const ocrResult = receiptHash
+      ? await scanReceiptDataUrl(`data:${data.mime ?? "application/octet-stream"};base64,${data.data}`)
+      : null;
+    const ocrFingerprint = ocrResult ? makeReceiptOcrFingerprint(ocrResult) : null;
+    if (ocrResult && ocrFingerprint && await hasStoredReceiptFingerprint(ocrResult)) {
+      throw new Error("هذا الإيصال مستخدم مسبقاً");
+    }
+    if (receiptHash && !(await claimReceiptFingerprint(receiptHash, data.purpose))) {
+      throw new Error("هذا الإيصال مستخدم مسبقاً");
+    }
+    if (ocrFingerprint && !(await claimReceiptFingerprint(ocrFingerprint, data.purpose))) {
+      await releaseReceiptFingerprint(receiptHash!);
+      throw new Error("هذا الإيصال مستخدم مسبقاً");
+    }
     const key = data.purpose === "bid-pdf" ? makeKey("bids", data.filename) : data.purpose === "vip-receipt" ? makeKey("vip-receipts", data.filename) : data.purpose === "teacher-receipt" ? makeKey("teacher-receipts", data.filename) : makeKey("submissions", data.filename);
-    await uploadToR2({ key, body: bytes, contentType: data.mime });
-    const id = await insertFile({
-      r2_key: key,
-      filename: data.filename,
-      mime: data.mime ?? null,
-      size: bytes.length,
-      purpose: data.purpose,
-      uploaded_by: null,
-    });
-    return { id, key };
+    try {
+      await uploadToR2({ key, body: bytes, contentType: data.mime });
+      const id = await insertFile({
+        r2_key: key,
+        filename: data.filename,
+        mime: data.mime ?? null,
+        size: bytes.length,
+        purpose: data.purpose,
+        uploaded_by: null,
+      });
+      return { id, key, receipt_hash: receiptHash };
+    } catch (error) {
+      await deleteFromR2(key).catch(() => undefined);
+      if (receiptHash) await releaseReceiptFingerprint(receiptHash).catch(() => undefined);
+      if (ocrFingerprint) await releaseReceiptFingerprint(ocrFingerprint).catch(() => undefined);
+      throw error;
+    }
   });
 
 /** Get a short-lived signed URL for a stored file by id or key. */
@@ -159,7 +200,7 @@ export const registerPublicUploadedFile = createServerFn({ method: "POST" })
       filename: z.string().min(1).max(200),
       mime: z.string().max(200).optional(),
       size: z.number().int().min(0).max(20 * 1024 * 1024),
-      purpose: z.enum(["project-image", "vip-receipt", "teacher-receipt", "bid-pdf"]),
+      purpose: z.enum(["project-image", "bid-pdf", "vip-receipt", "teacher-receipt", "bid-pdf"]).default("other"),
       publicUrl: z.string().url().optional(),
     }).parse(d),
   )

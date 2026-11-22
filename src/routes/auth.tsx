@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useServerFn } from "@tanstack/react-start";
+import { useQueryClient } from "@tanstack/react-query";
 import { signIn, signUp, getMe } from "@/lib/auth.functions";
 import { SiteHeader } from "@/components/site-header";
 import { Loader2, Lock, UserPlus } from "lucide-react";
@@ -9,11 +10,25 @@ export const Route = createFileRoute("/auth")({
   component: AuthPage,
 });
 
+const SESSION_RETRY_DELAYS_MS = [100, 250, 500] as const;
+
+async function getConfirmedSession(getMe: () => ReturnType<typeof getMe>) {
+  let me = await getMe();
+  for (const delay of SESSION_RETRY_DELAYS_MS) {
+    if (me) break;
+    await new Promise<void>((resolve) => setTimeout(resolve, delay));
+    me = await getMe();
+  }
+  return me;
+}
+
 function AuthPage() {
   const navigate = useNavigate();
   const doSignIn = useServerFn(signIn);
   const doSignUp = useServerFn(signUp);
   const doGetMe = useServerFn(getMe);
+  const qc = useQueryClient();
+  const submitLock = useRef(false);
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -26,13 +41,25 @@ function AuthPage() {
   }, [doGetMe, navigate]);
 
   async function onSubmit(e: React.FormEvent) {
-    e.preventDefault(); setError(null); setInfo(null); setLoading(true);
+    e.preventDefault();
+    if (submitLock.current) return;
+    submitLock.current = true;
+    setError(null);
+    setInfo(null);
+    setLoading(true);
     try {
       if (mode === "login") await doSignIn({ data: { email, password } });
       else await doSignUp({ data: { email, password } });
+      const me = await getConfirmedSession(doGetMe);
+      if (!me) throw new Error("تعذر تأكيد جلسة الدخول");
+      qc.removeQueries({ queryKey: ["my-roles"] });
       navigate({ to: "/admin", replace: true });
-    } catch (err) { setError(err instanceof Error ? err.message : "حدث خطأ"); }
-    finally { setLoading(false); }
+    } catch (err) {
+      submitLock.current = false;
+      setError(err instanceof Error ? err.message : "حدث خطأ");
+    } finally {
+      setLoading(false);
+    }
   }
 
   const isLogin = mode === "login";

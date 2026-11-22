@@ -1,5 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Building2, ClipboardList, Megaphone, Bell, MessagesSquare, Briefcase } from "lucide-react";
+import { ClipboardList, Megaphone, Bell, MessagesSquare, Briefcase } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -19,6 +19,7 @@ const CHAT_SEEN_KEY = "team_chat_last_seen";
 export function SiteHeader() {
   const [signedIn, setSignedIn] = useState(false);
   const [open, setOpen] = useState(false);
+  const [isStandalone, setIsStandalone] = useState(false);
   const path = useRouterState({ select: (s) => s.location.pathname });
   const qc = useQueryClient();
   const countUnread = useServerFn(countMyUnreadNotifications);
@@ -28,6 +29,13 @@ export function SiteHeader() {
   const fetchMe = useServerFn(getMe);
   const countChatFn = useServerFn(countUnreadTeamMessages);
   const fetchRoles = useServerFn(getMyRoles);
+
+  useEffect(() => {
+    setIsStandalone(
+      window.matchMedia("(display-mode: standalone)").matches
+        || (navigator as Navigator & { standalone?: boolean }).standalone === true,
+    );
+  }, []);
 
   useEffect(() => {
     let mounted = true;
@@ -98,13 +106,15 @@ export function SiteHeader() {
     <header className="sticky top-0 z-40 w-full border-b border-border/60 bg-background/80 backdrop-blur-md">
       <div className="container mx-auto flex h-16 items-center justify-between px-4">
         <Link to="/" className="flex items-center gap-2 font-bold text-lg">
-          <span className="grid h-9 w-9 place-items-center rounded-lg bg-[image:var(--gradient-accent)] text-accent-foreground">
-            <Building2 className="h-5 w-5" />
-          </span>
+          <img
+            src="/IMG-20261121-WA1869.jpg"
+            alt="شعار منصة العمران"
+            className="h-14 w-14 rounded-lg object-contain"
+          />
           <span>العمران</span>
         </Link>
         <nav className="flex items-center gap-1 sm:gap-2">
-          {!hideClientLinks && !onClientPortal && (
+          {!hideClientLinks && !onClientPortal && !isStandalone && (
             <>
               <Link
                 to="/projects"
@@ -117,6 +127,12 @@ export function SiteHeader() {
                 className="inline-flex items-center gap-1 rounded-md px-2 sm:px-3 py-2 text-sm font-medium text-muted-foreground transition hover:text-foreground data-[status=active]:text-foreground"
               >
                 <Megaphone className="h-4 w-4" /> الإعلانات
+              </Link>
+              <Link
+                to="/about"
+                className="inline-flex items-center gap-1 rounded-md bg-[image:var(--gradient-accent)] px-2 sm:px-3 py-2 text-sm font-bold text-accent-foreground shadow-sm transition hover:opacity-90 data-[status=active]:opacity-100"
+              >
+                من نحن
               </Link>
               <Link
                 to="/my-requests"

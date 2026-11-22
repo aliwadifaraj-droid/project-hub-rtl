@@ -429,9 +429,12 @@ async function ensureTeacherSubscriptionTable(): Promise<void> {
       status TEXT NOT NULL DEFAULT 'pending',
       expires_at TEXT,
       receipt_path TEXT NOT NULL DEFAULT '',
+      receipt_hash TEXT,
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     )`,
   );
+  await db.execute(`ALTER TABLE teacher_subscriptions ADD COLUMN receipt_hash TEXT`).catch(() => undefined);
+  await db.execute(`CREATE UNIQUE INDEX IF NOT EXISTS idx_teacher_receipt_hash ON teacher_subscriptions(receipt_hash) WHERE receipt_hash IS NOT NULL`).catch(() => undefined);
 }
 
 function planToDays(plan: string): number {
@@ -440,19 +443,30 @@ function planToDays(plan: string): number {
   return 30;
 }
 
+export async function findTeacherSubscriptionByReceiptHash(receiptHash: string): Promise<TeacherSubscriptionRow | null> {
+  await ensureTeacherSubscriptionTable();
+  const r = await db.execute(
+    `SELECT * FROM teacher_subscriptions WHERE receipt_hash = ? LIMIT 1`,
+    [receiptHash],
+  );
+  const rows = rowsToObjects<RawRow>(r);
+  return rows[0] ? decodeTeacherSubscription(rows[0]) : null;
+}
+
 export async function insertTeacherSubscription(input: {
   teacher_email: string;
   name: string;
   plan: string;
   city: string;
   receipt_path: string;
+  receipt_hash: string | null;
 }): Promise<string> {
   await ensureTeacherSubscriptionTable();
   const id = crypto.randomUUID();
   await db.execute(
-    `INSERT INTO teacher_subscriptions (id, teacher_email, name, plan, city, status, receipt_path, created_at)
-     VALUES (?, ?, ?, ?, ?, 'pending', ?, ?)`,
-    [id, input.teacher_email, input.name, input.plan, input.city, input.receipt_path, new Date().toISOString()],
+    `INSERT INTO teacher_subscriptions (id, teacher_email, name, plan, city, status, receipt_path, receipt_hash, created_at)
+     VALUES (?, ?, ?, ?, ?, 'pending', ?, ?, ?)`,
+    [id, input.teacher_email, input.name, input.plan, input.city, input.receipt_path, input.receipt_hash, new Date().toISOString()],
   );
   return id;
 }
@@ -512,4 +526,23 @@ export async function markExpiredTeacherSubscriptions(): Promise<number> {
       WHERE status = 'active' AND expires_at IS NOT NULL AND datetime(expires_at) <= datetime('now')`,
   );
   return r.rowsAffected ?? 0;
+}
+
+export async function getTeacherSubscriptionById(id: string): Promise<TeacherSubscriptionRow | null> {
+  await ensureTeacherSubscriptionTable();
+  const r = await db.execute(`SELECT * FROM teacher_subscriptions WHERE id = ? LIMIT 1`, [id]);
+  const rows = rowsToObjects<RawRow>(r);
+  return rows[0] ? decodeTeacherSubscription(rows[0]) : null;
+}
+
+export async function getTeacherSubscriptionReceiptHashById(id: string): Promise<string | null> {
+  await ensureTeacherSubscriptionTable();
+  const r = await db.execute(`SELECT receipt_hash FROM teacher_subscriptions WHERE id = ? LIMIT 1`, [id]);
+  const row = rowsToObjects<RawRow>(r)[0];
+  return row?.receipt_hash ? String(row.receipt_hash) : null;
+}
+
+export async function deleteTeacherSubscription(id: string): Promise<void> {
+  await ensureTeacherSubscriptionTable();
+  await db.execute(`DELETE FROM teacher_subscriptions WHERE id = ?`, [id]);
 }

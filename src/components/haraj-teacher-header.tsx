@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { Briefcase, Building2 } from "lucide-react";
+import { HarajPushButton } from "@/components/haraj-push-button";
 
 export function HarajTeacherHeader() {
   return (
@@ -12,6 +13,7 @@ export function HarajTeacherHeader() {
           <span>العمران</span>
         </Link>
         <nav className="flex items-center gap-1 sm:gap-2">
+          <HarajPushButton />
           <Link
             to="/haraj/dashboard"
             className="inline-flex items-center gap-1 rounded-md px-2 sm:px-3 py-2 text-sm font-medium text-muted-foreground transition hover:text-foreground data-[status=active]:text-foreground"

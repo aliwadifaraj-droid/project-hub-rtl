@@ -106,11 +106,11 @@ export const getMyVipStatus = createServerFn({ method: "GET" })
     const row = await vipRepo.getActiveVipByEmail(email);
     if (!row) return { isVip: false, city: null } as const;
     const expired = row.expires_at ? new Date(row.expires_at).getTime() < Date.now() : false;
-    return { isVip: !expired, city: row.city ?? null } as const;
+    if (expired || (row.status !== "active" && row.status !== "approved")) return { isVip: false, city: null } as const;
+    return { isVip: true, city: row.city } as const;
   });
 
-export const listVipByProject = createServerFn({ method: "GET" })
-  .middleware([requireAdmin])
+export const listApprovedVipByProject = createServerFn({ method: "GET" })
   .inputValidator((d: { project_id: string }) => {
     if (!d?.project_id) throw new Error("project_id مطلوب");
     return d;
@@ -121,14 +121,17 @@ export const listVipByProject = createServerFn({ method: "GET" })
   });
 
 export const submitVipSubscription = createServerFn({ method: "POST" })
-  .inputValidator((data: { name: string; email: string; receipt_path: string; plan: string; city: string }) => {
+  .inputValidator((data: { name: string; email: string; receipt_path: string; receipt_hash?: string; plan: string; city: string }) => {
     if (!data?.name?.trim() || !data?.email?.trim()) throw new Error("الاسم والبريد مطلوبان");
     if (!data?.receipt_path?.trim()) throw new Error("إيصال التحويل مطلوب");
+    if (!data?.receipt_hash?.trim()) throw new Error("بصمة الإيصال مفقودة — أعد رفع الإيصال وحاول مجدداً");
     if (!data?.plan?.trim()) throw new Error("اختر الباقة");
     if (!data?.city?.trim()) throw new Error("اختر المدينة");
-    return { name: data.name.trim(), email: data.email.trim(), receipt_path: data.receipt_path.trim(), plan: data.plan.trim(), city: data.city.trim() };
+    return { name: data.name.trim(), email: data.email.trim(), receipt_path: data.receipt_path.trim(), receipt_hash: data.receipt_hash.trim(), plan: data.plan.trim(), city: data.city.trim() };
   })
   .handler(async ({ data }) => {
+    const existing = await vipRepo.findVipByReceiptHash(data.receipt_hash);
+    if (existing) throw new Error("هذا الإيصال مستخدم مسبقاً — لا يمكن قبول نفس الإيصال أكثر من مرة");
     const id = await vipRepo.insertVipSubscriber(data);
     const admins = (await listUsersWithRoles(500)).filter((u) => u.roles.includes("admin"));
     if (admins.length > 0) {
@@ -321,6 +324,58 @@ export async function runVipExpiryCheckRaw(): Promise<{
   }
   return { processed: soon.length, expired, emailed, expiredEmailed, expiredEmailFailed, reminderEmailFailed };
 }
+
+export const deleteVipSubscriber = createServerFn({ method: "POST" })
+  .middleware([requireAdmin])
+  .inputValidator((data: { id: string }) => {
+    if (!data?.id?.trim()) throw new Error("id مطلوب");
+    return { id: data.id.trim() };
+  })
+  .handler(async ({ data }) => {
+    const row = await vipRepo.findVipById(data.id);
+    if (!row) throw new Error("المشترك غير موجود");
+
+    // 1. Delete receipt file from R2
+    if (row.receipt_path) {
+      try {
+        const { deleteFromR2 } = await import("./r2");
+        await deleteFromR2(row.receipt_path);
+      } catch (e) {
+        console.error("[deleteVipSubscriber] R2 delete failed", e);
+      }
+    }
+
+    // 2. Release the receipt fingerprint so the same receipt can be used again
+    try {
+      const { releaseReceiptFingerprint, releaseReceiptFingerprintsForReceiptHash, makeReceiptOcrFingerprint } =
+        await import("./receipt-fingerprints.repo");
+      const receiptHash = await vipRepo.getVipReceiptHashById(data.id);
+      if (receiptHash) await releaseReceiptFingerprintsForReceiptHash(receiptHash);
+      const ocrFingerprint = makeReceiptOcrFingerprint({
+        bank: row.ocr_bank,
+        amount: row.ocr_amount ? Number(row.ocr_amount) : null,
+        date: row.ocr_date,
+        time: row.ocr_time,
+      });
+      if (ocrFingerprint) await releaseReceiptFingerprint(ocrFingerprint);
+    } catch (e) {
+      console.error("[deleteVipSubscriber] fingerprint release failed", e);
+    }
+
+    // 3. Delete VIP tokens linked to this subscriber's email
+    if (row.email) {
+      try {
+        await vipRepo.deleteVipTokensByEmail(row.email);
+      } catch (e) {
+        console.error("[deleteVipSubscriber] token delete failed", e);
+      }
+    }
+
+    // 4. Delete the subscriber row from the database
+    await vipRepo.deleteVipSubscriberRow(data.id);
+
+    return { ok: true };
+  });
 
 export const testVipExpiry = createServerFn({ method: "POST" })
   .middleware([requireAdmin])

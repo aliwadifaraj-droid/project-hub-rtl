@@ -44,6 +44,13 @@ export async function createClient(email: string, password_hash: string): Promis
   return id;
 }
 
+export async function deleteClientByEmail(email: string): Promise<void> {
+  await db.execute(
+    "DELETE FROM clients WHERE lower(email) = lower(?)",
+    [email.trim()],
+  );
+}
+
 export async function updateClientPassword(id: string, passwordHash: string): Promise<void> {
   await db.execute(
     "UPDATE clients SET password_hash = ? WHERE id = ?",

@@ -177,6 +177,20 @@
     }
   }
 
+  [title="حذف الاشتراك والإيصال نهائياً"] {
+    display: inline-flex !important;
+    visibility: visible !important;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  @media (max-width: 640px) {
+    [title="حذف الاشتراك والإيصال نهائياً"] {
+      min-height: 2.25rem;
+      padding-inline: 0.625rem;
+    }
+  }
+
   @media print {
     .print\:hidden {
       display: none;

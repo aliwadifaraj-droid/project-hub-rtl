@@ -2,7 +2,7 @@
 // Body: { title: string, body: string, url?: string }
 import { createFileRoute } from "@tanstack/react-router";
 import webpush from "web-push";
-import * as pushRepo from "@/lib/push.repo";
+import * as pushRepo from "@/lib/push-subscriptions.repo";
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
@@ -76,7 +76,7 @@ export const Route = createFileRoute("/api/notifications/send")({
               }
             }
           });
-          await Promise.all(expiredEndpoints.map((ep) => pushRepo.deleteSubscription(ep)));
+          await Promise.all(expiredEndpoints.map((ep) => pushRepo.removeSubscription(ep)));
 
           return json({ ok: true, sent: succeeded, failed, cleaned: expiredEndpoints.length });
         } catch (err) {

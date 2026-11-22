@@ -2,10 +2,10 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { listVipSubscribers, approveVipByProject, cancelVipByProject, approveVipSubscriber, rejectVipSubscriber, testVipExpiry, createTrialVipSubscription, createPackageTrialSubscription } from "@/lib/vip.functions";
+import { listVipSubscribers, approveVipByProject, cancelVipByProject, approveVipSubscriber, rejectVipSubscriber, testVipExpiry, createTrialVipSubscription, createPackageTrialSubscription, deleteVipSubscriber } from "@/lib/vip.functions";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
-import { Loader2, Check, X, Star } from "lucide-react";
+import { Loader2, Check, X, Star, Trash2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
@@ -61,6 +61,7 @@ function AdminVipPage() {
   const cancelProjectFn = useServerFn(cancelVipByProject);
   const approveFn = useServerFn(approveVipSubscriber);
   const rejectFn = useServerFn(rejectVipSubscriber);
+  const deleteFn = useServerFn(deleteVipSubscriber);
   const qc = useQueryClient();
   const [now, setNow] = useState(() => Date.now());
 
@@ -107,6 +108,17 @@ function AdminVipPage() {
     mutationFn: (id: string) => rejectFn({ data: { id } }),
     onSuccess: () => {
       toast.success("تم الرفض");
+      qc.invalidateQueries({ queryKey: ["vip-subscribers"] });
+    },
+    onError: (e) => toast.error((e as Error).message),
+  });
+
+  const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
+  const deleteSub = useMutation({
+    mutationFn: (id: string) => deleteFn({ data: { id } }),
+    onSuccess: () => {
+      toast.success("تم حذف المشترك وجميع بياناته");
+      setDeleteTarget(null);
       qc.invalidateQueries({ queryKey: ["vip-subscribers"] });
     },
     onError: (e) => toast.error((e as Error).message),
@@ -397,6 +409,15 @@ function AdminVipPage() {
                             رفض
                           </Button>
                         )}
+                        <Button
+                          size="sm"
+                          variant="destructive"
+                          className="h-7 gap-1 px-2 text-xs"
+                          disabled={deleteSub.isPending}
+                          onClick={() => setDeleteTarget(s.id)}
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </Button>
                       </div>
                     </TableCell>
                   </TableRow>
@@ -406,6 +427,36 @@ function AdminVipPage() {
           </Table>
         </div>
       )}
+
+      {deleteTarget && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-sm rounded-2xl bg-card p-6 shadow-2xl">
+            <h2 className="text-lg font-bold text-destructive">تأكيد الحذف</h2>
+            <p className="mt-3 text-sm text-muted-foreground">
+              سيتم حذف المشترك نهائياً مع حذف الاشتراك والإيصال من التخزين وكل ما يتعلق به. لا يمكن التراجع عن هذا الإجراء.
+            </p>
+            <div className="mt-6 flex gap-3">
+              <Button
+                variant="outline"
+                className="flex-1"
+                onClick={() => setDeleteTarget(null)}
+                disabled={deleteSub.isPending}
+              >
+                إلغاء
+              </Button>
+              <Button
+                variant="destructive"
+                className="flex-1"
+                disabled={deleteSub.isPending}
+                onClick={() => deleteSub.mutate(deleteTarget)}
+              >
+                {deleteSub.isPending ? "جارٍ الحذف..." : "حذف نهائي"}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
+

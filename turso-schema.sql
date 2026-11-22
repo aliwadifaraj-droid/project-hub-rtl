@@ -412,7 +412,7 @@ CREATE TABLE IF NOT EXISTS meetings (
   owner_email   TEXT NOT NULL DEFAULT '',
   owner_name    TEXT NOT NULL DEFAULT '',
   client_email  TEXT NOT NULL,
-  client_name   TEXT NOT NULL DEFAULT '',
+  client_name   TEXT NOT NULL,
   meeting_date  TEXT NOT NULL,
   meeting_time  TEXT NOT NULL,
   status        TEXT NOT NULL DEFAULT 'scheduled',
@@ -424,3 +424,12 @@ CREATE INDEX IF NOT EXISTS idx_meetings_client ON meetings(client_email);
 CREATE INDEX IF NOT EXISTS idx_meetings_owner ON meetings(owner_email);
 CREATE INDEX IF NOT EXISTS idx_meetings_status ON meetings(status);
 CREATE INDEX IF NOT EXISTS idx_meetings_date_status ON meetings(meeting_date, status);
+
+-- ============ visits (project visit counter) ==========
+CREATE TABLE IF NOT EXISTS visits (
+  id          TEXT PRIMARY KEY,
+  project_id  TEXT,
+  visited_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_visits_project ON visits(project_id);
+CREATE INDEX IF NOT EXISTS idx_visits_visited_at ON visits(visited_at);

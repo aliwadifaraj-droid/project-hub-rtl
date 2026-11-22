@@ -5,7 +5,7 @@ import { sendResendEmail } from "./resend-send.server";
 import { createVipToken } from "./vip-tokens.repo";
 
 function siteUrl(): string {
-  return "https://ali-alhaddad.com".replace(/\/$/, "");
+  return "https://alamran.online".replace(/\/$/, "");
 }
 
 /** Extracts a known Saudi city from a free-text project location. */

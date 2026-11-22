@@ -199,7 +199,7 @@ function VipPage() {
     try {
       const data = await fileToBase64(file);
       const res = await upload({ data: { filename: file.name, mime: file.type, purpose: "vip-receipt", data } });
-      await subscribe({ data: { name: name.trim(), email: email.trim(), receipt_path: res.key, plan: selectedPlan, city } });
+      await subscribe({ data: { name: name.trim(), email: email.trim(), receipt_path: res.key, receipt_hash: res.receipt_hash ?? null, plan: selectedPlan, city } });
       setSubmitted(true);
     } catch (err) {
       toast.error("حصل خطأ: " + (err as Error).message);
