@@ -15,11 +15,19 @@ const requestSchema = z.object({
 const resetSchema = z.object({ token: z.string().min(1), newPassword: z.string().min(6).max(72) });
 
 type AccountType = z.infer<typeof accountTypeSchema>;
-
 type Account = { id: string; email: string };
 
 async function ensureOwnerTable(): Promise<void> {
   await db.execute(`CREATE TABLE IF NOT EXISTS project_owners (
+    id TEXT PRIMARY KEY,
+    email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    password_hash TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  )`);
+}
+
+async function ensureTeacherTable(): Promise<void> {
+  await db.execute(`CREATE TABLE IF NOT EXISTS teachers (
     id TEXT PRIMARY KEY,
     email TEXT NOT NULL UNIQUE COLLATE NOCASE,
     password_hash TEXT NOT NULL,
@@ -77,7 +85,7 @@ export const resetAccountPasswordWithToken = createServerFn({ method: "POST" })
       await ensureOwnerTable();
       await db.execute("UPDATE project_owners SET password_hash = ? WHERE id = ?", [passwordHash, accountId]);
     } else {
-      await harajRepo.findLoginByEmail(tokenRow.user_id.slice(separator + 1));
+      await ensureTeacherTable();
       await db.execute("UPDATE teachers SET password_hash = ? WHERE id = ?", [passwordHash, accountId]);
     }
     await markPasswordResetTokenUsed(data.token);
