@@ -1,5 +1,9 @@
 import { db, rowsToObjects } from "./db";
 
+// Auto-migration: adds the groq_model column on first run (no-op if it exists).
+db.execute(`ALTER TABLE bot_settings ADD COLUMN groq_model TEXT NOT NULL DEFAULT 'qwen/qwen3.8-27b'`)
+  .catch(() => undefined);
+
 export type BotSettingsRow = {
   id: string;
   work_days: Record<string, boolean> | null;
