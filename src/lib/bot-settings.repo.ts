@@ -12,6 +12,7 @@ export type BotSettingsRow = {
   local_enabled: boolean;
   local_system_prompt: string | null;
   groq_enabled: boolean;
+  groq_model: string | null;
   gemini_system_instruction: string | null;
   gemini_dialect: string | null;
   gemini_bot_name: string | null;
@@ -40,6 +41,7 @@ function decode(row: any): BotSettingsRow {
     local_enabled: Number(row.local_enabled ?? 1) === 1,
     local_system_prompt: row.local_system_prompt ?? null,
     groq_enabled: Number(row.groq_enabled ?? 1) === 1,
+    groq_model: row.groq_model ?? null,
     gemini_system_instruction: row.gemini_system_instruction ?? null,
     gemini_dialect: row.gemini_dialect ?? null,
     gemini_bot_name: row.gemini_bot_name ?? null,
@@ -67,6 +69,7 @@ export async function upsertBotSettings(patch: Partial<{
   local_enabled: boolean;
   local_system_prompt: string;
   groq_enabled: boolean;
+  groq_model: string;
   gemini_system_instruction: string;
   gemini_dialect: string;
   gemini_bot_name: string;

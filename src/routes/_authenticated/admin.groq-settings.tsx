@@ -4,7 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 import { Bot, Save, Plus, X } from "lucide-react";
 import { toast } from "sonner";
-import { getGroqSettings, updateGroqSettings, type GroqSettings } from "@/lib/bot-settings.functions";
+import { getGroqSettings, updateGroqSettings, GROQ_MODELS, type GroqSettings } from "@/lib/bot-settings.functions";
 
 export const Route = createFileRoute("/_authenticated/admin/groq-settings")({
   component: GeminiSettingsPage,
@@ -23,6 +23,7 @@ function GeminiSettingsPage() {
   const [newBlocked, setNewBlocked] = useState("");
   const [scope, setScope] = useState("");
   const [groqEnabled, setGroqEnabled] = useState(true);
+  const [groqModel, setGroqModel] = useState<string>("qwen/qwen3.8-27b");
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -33,12 +34,13 @@ function GeminiSettingsPage() {
     setBlocked(data.blockedReplies ?? []);
     setScope(data.scope);
     setGroqEnabled(data.groqEnabled ?? true);
+    setGroqModel(data.groqModel || "qwen/qwen3.8-27b");
   }, [data]);
 
   async function save() {
     setSaving(true);
     try {
-      const payload: GroqSettings = { systemInstruction, dialect, botName, blockedReplies: blocked, scope, groqEnabled };
+      const payload: GroqSettings = { systemInstruction, dialect, botName, blockedReplies: blocked, scope, groqEnabled, groqModel };
       await saveCfg({ data: payload });
       qc.invalidateQueries({ queryKey: ["groq-cfg"] });
       toast.success("تم حفظ إعدادات Groq");
@@ -93,6 +95,20 @@ function GeminiSettingsPage() {
                 />
               </button>
             </div>
+          </section>
+
+          <section className="rounded-xl border border-border bg-background p-4 shadow-sm">
+            <label className="mb-1 block text-xs font-semibold">موديل Groq</label>
+            <select
+              value={groqModel}
+              onChange={(e) => setGroqModel(e.target.value)}
+              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring"
+            >
+              {GROQ_MODELS.map((m) => (
+                <option key={m} value={m}>{m}</option>
+              ))}
+            </select>
+            <p className="mt-1 text-xs text-muted-foreground">الموديل المستخدم في ردود البوت.</p>
           </section>
 
           <section className="rounded-xl border border-border bg-background p-4 shadow-sm">

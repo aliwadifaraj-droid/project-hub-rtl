@@ -71,6 +71,13 @@ export const updateBotSettings = createServerFn({ method: "POST" })
   });
 
 // ==== Groq / Gemini persona settings ====
+export const GROQ_MODELS = [
+  "qwen/qwen3.8-27b",
+  "openai/gpt-oss-20b",
+  "openai/gpt-oss-120b",
+  "llama-3.1-8b-instant",
+] as const;
+
 export type GroqSettings = {
   systemInstruction: string;
   dialect: string;
@@ -78,6 +85,7 @@ export type GroqSettings = {
   blockedReplies: string[];
   scope: string;
   groqEnabled: boolean;
+  groqModel: string;
 };
 
 export const getGroqSettings = createServerFn({ method: "GET" })
@@ -91,6 +99,7 @@ export const getGroqSettings = createServerFn({ method: "GET" })
       blockedReplies: row?.gemini_blocked_replies ?? [],
       scope: row?.gemini_scope ?? "",
       groqEnabled: row?.groq_enabled ?? true,
+      groqModel: row?.groq_model ?? "",
     };
   });
 
@@ -104,6 +113,7 @@ export const updateGroqSettings = createServerFn({ method: "POST" })
       blockedReplies: z.array(z.string().trim().max(200)).max(50),
       scope: z.string().trim().max(2000),
       groqEnabled: z.boolean(),
+      groqModel: z.enum(GROQ_MODELS),
     }).parse(d),
   )
   .handler(async ({ data }) => {
@@ -114,6 +124,7 @@ export const updateGroqSettings = createServerFn({ method: "POST" })
       gemini_blocked_replies: data.blockedReplies.filter((s) => s.length > 0),
       gemini_scope: data.scope,
       groq_enabled: data.groqEnabled,
+      groq_model: data.groqModel,
     });
     return { ok: true };
   });
