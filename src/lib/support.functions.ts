@@ -375,6 +375,7 @@ function asksAboutVip(text: string): boolean {
 }
 
 async function askGroq(userText: string, opts: {
+  model?: string | null;
   systemInstruction?: string | null;
   dialect?: string | null;
   botName?: string | null;
@@ -383,7 +384,7 @@ async function askGroq(userText: string, opts: {
 }): Promise<string | null> {
   const apiKey = process.env.GROQ_API_KEY;
   if (!apiKey) { console.error("[askGroq] GROQ_API_KEY غير موجودة في متغيرات البيئة"); return null; }
-  const model = process.env.GROQ_MODEL || "openai/gpt-oss-20b";
+  const model = opts.model?.trim() || process.env.GROQ_MODEL || "qwen/qwen3.8-27b";
   const ENFORCE_AR = [
     "### تعليمات حديدية لا يجوز مخالفتها أبداً ###",
     "1. ردك يجب أن يكون باللغة العربية ONLY. ممنوع تماماً استخدام أي كلمة إنجليزية ما لم يكن مصطلحاً تقنياً لا يترجم.",
@@ -592,6 +593,7 @@ export const visitorSendMessage = createServerFn({ method: "POST" })
     let finalAnswer = answer || requestAnswer || projectAnswer;
     if (!finalAnswer && settings?.groq_enabled !== false) {
       finalAnswer = await askGroq(data.body, {
+        model: settings?.groq_model,
         systemInstruction: settings?.gemini_system_instruction,
         dialect: settings?.gemini_dialect,
         botName: settings?.gemini_bot_name,
