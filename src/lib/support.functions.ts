@@ -374,6 +374,24 @@ function asksAboutVip(text: string): boolean {
   return VIP_KEYWORDS.some((k) => t.includes(normalizeAr(k)));
 }
 
+// Patterns that indicate a response is mimicking the local bot's canned
+// formatting rather than generating an original answer. If Groq returns
+// text containing any of these, it is rejected so the fallback message
+// is used instead.
+const LOCAL_BOT_MARKERS = [
+  "<span",
+  "📌",
+  "📄",
+  "المشاريع المتاحة",
+  "عدد المشاريع المعتمدة",
+  "مفتوح للعروض",
+  "تم التسليم",
+  "لتقديم عرض سعر على المشروع",
+  "باقات اشتراك VIP المتاحة",
+  "بيانات التحويل البنكي",
+  "للاستعلام عن حالة طلبكم",
+];
+
 async function askGroq(userText: string, opts: {
   model?: string | null;
   systemInstruction?: string | null;
@@ -395,6 +413,9 @@ async function askGroq(userText: string, opts: {
     "6. الدفع والعقود والحسابات: ردك ثابت: \"لمساعدتك بشكل دقيق يرجى التواصل مع الدعم الفني\".",
     "7. لا تأليف أبداً. إذا ما تدري قول: \"للتفاصيل الدقيقة راجع قسم المشاريع او كلم الدعم الفني\".",
     "8. نحن منصة إلكترونية 100%. كل الخدمات أونلاين. ما عندنا مقر.",
+    "9. ممنوع تماماً تقليد أو إعادة استخدام أي إجابات جاهزة من البوت المحلي. لا تستخدم HTML ولا <span> ولا علامات مثل 📌 أو 📄 في ردك.",
+    "10. أجب من فهمك الخاص للسؤال المطروح فقط. لا تخمن أسعار أو تواريخ أو أرقام مشاريع. إذا السؤال يحتاج بيانات دقيقة قول: \"للتفاصيل الدقيقة راجع قسم المشاريع او كلم الدعم الفني\".",
+    "11. ردودك يجب أن تكون مباشرة ومحددة لسؤال العميل. ممنوع استخدام ردود عامة أو قوالب جاهزة.",
   ].join("\n");
   const sysParts = [
     ENFORCE_AR,
@@ -402,7 +423,7 @@ async function askGroq(userText: string, opts: {
     opts.botName ? `اسمك: ${opts.botName}.` : null,
     opts.dialect ? `اللهجة المطلوبة: ${opts.dialect}.` : null,
     opts.scope ? `نطاق عملك: ${opts.scope}` : null,
-    "### تذكير أخير: رد بالعربية السعودية فقط. أي رد بغير العربية مرفوض. ###",
+    "### تذكير أخير: رد بالعربية السعودية فقط. أي رد بغير العربية مرفوض. لا تقلد البوت المحلي. ###",
   ].filter(Boolean);
   try {
     const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
@@ -413,7 +434,7 @@ async function askGroq(userText: string, opts: {
       },
       body: JSON.stringify({
         model,
-        temperature: 0.2,
+        temperature: 0.1,
         max_tokens: 400,
         messages: [
           ...(sysParts.length ? [{ role: "system", content: sysParts.join("\n") }] : []),
@@ -431,6 +452,14 @@ async function askGroq(userText: string, opts: {
     if (!text) { console.error("[askGroq] الرد من Groq فارغ"); return null; }
     for (const bad of opts.blockedReplies ?? []) {
       if (bad && text.toLowerCase().includes(bad.toLowerCase())) { console.error(`[askGroq] الرد محظور يحتوي: ${bad}`); return null; }
+    }
+    // Reject responses that mimic local bot formatting instead of
+    // generating an original answer.
+    for (const marker of LOCAL_BOT_MARKERS) {
+      if (text.includes(marker)) {
+        console.error(`[askGroq] الرد مرفوض لأنه يقلد البوت المحلي (يحتوي: ${marker})`);
+        return null;
+      }
     }
     const englishRatio = (text.match(/[a-zA-Z]{2,}/g) ?? []).length / Math.max(text.split(/\s+/).length, 1);
     if (englishRatio > 0.4) { console.error(`[askGroq] الرد مرفوض لنسبة إنجليزي عالية: ${(englishRatio * 100).toFixed(0)}%`); return null; }
