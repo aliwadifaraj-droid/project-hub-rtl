@@ -18,6 +18,21 @@ const IDLE_MS = 5 * 60 * 1000;
 const OFFER_FLOW_MARKER = "__OFFER_FLOW__";
 const VIP_FLOW_MARKER = "__VIP_FLOW__";
 
+// عرض نص عادي فقط: نشيل كل وسوم HTML والستايلات قبل العرض
+function plainText(input: string): string {
+  return (input ?? "")
+    .split(OFFER_FLOW_MARKER).join("")
+    .split(VIP_FLOW_MARKER).join("")
+    .replace(/style\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "")
+    .replace(/<[^>]*>/g, "")
+    .replace(/&lt;[^&]*&gt;/g, "")
+    .replace(/&nbsp;/g, " ")
+    .replace(/\*\*([^*]*)\*\*/g, "$1")
+    .replace(/\*([^*]*)\*/g, "$1")
+    .replace(/^#{1,6}\s*/gm, "")
+    .trim();
+}
+
 const VIP_PLANS = [
   { value: "100-30", label: "100 ريال — 30 يوم" },
   { value: "200-60", label: "200 ريال — 60 يوم" },
@@ -527,7 +542,7 @@ export function SupportChatWidget() {
               if (isSystem) {
                 return (
                   <div key={m.id} className="mx-auto max-w-[85%] rounded-md bg-accent/15 px-3 py-1.5 text-center text-[11px] text-foreground/70">
-                    {m.body}
+                    {plainText(m.body)}
                   </div>
                 );
               }
@@ -541,7 +556,7 @@ export function SupportChatWidget() {
                     {m.sender === "admin" && (
                       <div className="mb-0.5 text-[10px] font-semibold opacity-80">موظف الدعم</div>
                     )}
-                    <div className="whitespace-pre-wrap break-words" dangerouslySetInnerHTML={{ __html: m.body.replace(OFFER_FLOW_MARKER, "").replace(VIP_FLOW_MARKER, "").trim() }} />
+                    <div className="whitespace-pre-wrap break-words">{plainText(m.body)}</div>
                   </div>
                 </div>
               );
