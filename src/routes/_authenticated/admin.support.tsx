@@ -10,6 +10,19 @@ export const Route = createFileRoute("/_authenticated/admin/support")({
   component: AdminSupportPage,
 });
 
+// عرض نص عادي فقط: نشيل كل وسوم HTML والستايلات قبل العرض
+function plainText(input: string): string {
+  return (input ?? "")
+    .replace(/style\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "")
+    .replace(/<[^>]*>/g, "")
+    .replace(/&lt;[^&]*&gt;/g, "")
+    .replace(/&nbsp;/g, " ")
+    .replace(/\*\*([^*]*)\*\*/g, "$1")
+    .replace(/\*([^*]*)\*/g, "$1")
+    .replace(/^#{1,6}\s*/gm, "")
+    .trim();
+}
+
 function AdminSupportPage() {
   const qc = useQueryClient();
   const listChats = useServerFn(adminListChats);
@@ -139,7 +152,7 @@ function AdminSupportPage() {
               <div ref={scrollRef} className="flex-1 space-y-2 overflow-y-auto p-3">
                 {messages.map((m) => {
                   if (m.sender === "system") {
-                    return <div key={m.id} className="mx-auto max-w-[80%] rounded-md bg-accent/15 px-3 py-1.5 text-center text-[11px] text-foreground/70">{m.body === "__ALERT_SENT__" ? "🔔 تم إرسال إشعار للإدارة" : m.body}</div>;
+                    return <div key={m.id} className="mx-auto max-w-[80%] rounded-md bg-accent/15 px-3 py-1.5 text-center text-[11px] text-foreground/70">{m.body === "__ALERT_SENT__" ? "🔔 تم إرسال إشعار للإدارة" : plainText(m.body)}</div>;
                   }
                   const isAdminMsg = m.sender === "admin";
                   return (
@@ -151,7 +164,7 @@ function AdminSupportPage() {
                         <div className="mb-0.5 text-[10px] font-semibold opacity-70">
                           {m.sender === "admin" ? "موظف" : m.sender === "bot" ? "بوت" : "عميل"} · {new Date(m.created_at).toLocaleString("ar")}
                         </div>
-                        <div className="whitespace-pre-wrap break-words" dangerouslySetInnerHTML={{ __html: m.body }} />
+                        <div className="whitespace-pre-wrap break-words">{plainText(m.body)}</div>
                       </div>
                     </div>
                   );
