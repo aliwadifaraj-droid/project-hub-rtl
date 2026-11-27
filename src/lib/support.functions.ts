@@ -38,7 +38,8 @@ export function clean_text(input: string | null | undefined): string {
     .replace(/&lt;[^&]*&gt;/g, "")
     .replace(/&nbsp;/g, " ")
     .replace(/&amp;/g, "&")
-    .replace(/\s{2,}/g, " ")
+    // collapse spaces/tabs only — keep newlines intact
+    .replace(/[^\S\n]+/g, " ")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
 }
@@ -217,7 +218,7 @@ async function answerProjectQuery(text: string): Promise<string | null> {
     }
   }
 
-  // ─── القاعدة الجديدة: لا نجيب عن مشروع إلا إذا ذُكر بالاسم بشكل واضح ───
+  // ─── القاعدة: لا نجيب عن مشروع إلا إذا ذُكر بالاسم بشكل واضح ───
   const projectNames = rows.map((r) => r.name);
   const aboutSpecific = isAboutSpecificProject(raw, projectNames);
   if (!aboutSpecific) return null; // سؤال عام أو غامض — لا تذكر أي مشروع
@@ -239,8 +240,22 @@ async function answerProjectQuery(text: string): Promise<string | null> {
   return "المشاريع المتاحة:\n\n" + filtered.slice(0, 20).map((p) => `• ${p.name} — ${p.location ?? "-"} — ${STATUS_MAP[p.status] ?? p.status}`).join("\n");
 }
 
-// ─── نظام تعليمات Groq الجديد المقيد ───
+// ─── نظام تعليمات Groq ───
 const GROQ_SYSTEM_PROMPT = `أنت مساعد العمران. رد بالعربي فقط، نص عادي بدون أي HTML أو span أو style. أولاً صنف السؤال: إذا لم يكن عن مشروع محدد بالاسم، لا تذكر أي مشروع أبداً. جاوب من ناتج البوت المحلي أو ملف المنصة فقط. ممنوع تأليف أرقام أو مشاريع أو خطوات. لو ما عندك الجواب قل: ما عندي التفصيل هذا، تقدر تشوفه في الموقع او تكلم الدعم. اختصر 3 أسطر.`;
+
+// ملف المنصة: معلومات حقيقية من المنصة يستخدمها Groq للأسئلة العامة
+const PLATFORM_INFO = [
+  "منصة العمران: منصة سعودية متخصصة في مشاريع البناء والتشييد.",
+  "تعرض المنصة مشاريع معتمدة مع حالتها (مفتوح للعروض، تم التسليم، ملغي) وموقعها ومدتها ووصفها.",
+  "المقاولون وأصحاب المكاتب يتصفحون المشاريع ويقدمون عروض الأسعار عبر لوحة العملاء:",
+  "1) تسجيل الدخول إلى لوحة العملاء أو إنشاء حساب جديد.",
+  "2) اختيار المشروع من قائمة المشاريع.",
+  "3) الضغط على زر «تقديم عرض سعر» وتعبئة بيانات العرض.",
+  "باقات اشتراك VIP: باقة 100 ريال لـ 30 يوم، باقة 200 ريال لـ 60 يوم، باقة 300 ريال لـ 90 يوم.",
+  "جميع الباقات تشمل: استقبال مشاريع خاصة عبر الإيميل بلا منافس + دعم فني VIP، والدفع تحويل بنكي مع رفع صورة الإيصال.",
+  "الاستعلام عن حالة الطلب: يرسل الزبون بريده الإلكتروني المسجل في الطلب، يصله كود تحقق صالح 5 دقائق، وبعده تظهر حالة الطلب (جديد، قيد المراجعة، مقبول، مرفوض).",
+  "الرد على الزوار خلال ساعات العمل، وإمكانية تحويل المحادثة لموظف الدعم بكتابة «موظف».",
+].join("\n");
 
 async function askGroq(userText: string, opts: {
   model?: string | null;
@@ -256,11 +271,12 @@ async function askGroq(userText: string, opts: {
   const model = opts.model?.trim() || process.env.GROQ_MODEL || "qwen/qwen3.8-27b";
   const sysParts = [
     GROQ_SYSTEM_PROMPT,
+    `ملف المنصة (معلومات رسمية — استخدمه للإجابة على أي سؤال عام عن المنصة أو كيفية استخدامها):\n${PLATFORM_INFO}`,
     opts.systemInstruction?.trim() || null,
     opts.botName ? `اسمك: ${clean_text(opts.botName)}.` : null,
     opts.dialect ? `اللهجة المطلوبة: ${clean_text(opts.dialect)}.` : null,
     opts.scope ? `نطاق عملك: ${clean_text(opts.scope)}` : null,
-    opts.localContext ? `نتيجة البحث المحلي (استخدمها فقط إذا كانت مرتبطة بالسؤال، ولا تذكر المشاريع إذا السؤال عام):\n${clean_text(opts.localContext)}` : null,
+    opts.localContext ? `بيانات مشروع محدد سأل عنه المستخدم بالاسم (استخدمها لهذا المشروع فقط، ولا تذكر أي مشروع آخر):\n${clean_text(opts.localContext)}` : null,
   ].filter(Boolean);
   try {
     const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
@@ -296,7 +312,7 @@ async function askGroq(userText: string, opts: {
       if (bad && text.toLowerCase().includes(bad.toLowerCase())) { console.error(`[askGroq] الرد محظور يحتوي: ${bad}`); return null; }
     }
     const englishRatio = (text.match(/[a-zA-Z]{2,}/g) ?? []).length / Math.max(text.split(/\s+/).length, 1);
-    if (englishRatio > 0.4) { console.error(`[askGroq] الرد مرفوض لنسبة إنجليزي عالية: ${(englishRatio * 100).toFixed(0)}%`); return null; }
+    if (englishRatio > 0.6) { console.error(`[askGroq] الرد مرفوض لنسبة إنجليزي عالية: ${(englishRatio * 100).toFixed(0)}%`); return null; }
     return text;
   } catch (e) {
     console.error("[askGroq] استثناء أثناء استدعاء Groq:", e);
@@ -458,7 +474,7 @@ export const visitorSendMessage = createServerFn({ method: "POST" })
     const projectAnswer = requestAnswer ? null : (aboutProject ? await answerProjectQuery(data.body) : null);
     let finalAnswer = answer || requestAnswer || projectAnswer;
     if (!finalAnswer && settings?.groq_enabled !== false) {
-      // نرسل لـ Groq بدون بيانات مشاريع إطلاقاً إذا السؤال عام
+      // السؤال العام يذهب لـ Groq مع ملف المنصة — بلا أي بيانات مشاريع إذا لم يُذكر اسم مشروع
       finalAnswer = await askGroq(data.body, {
         model: settings?.groq_model,
         systemInstruction: settings?.gemini_system_instruction,
