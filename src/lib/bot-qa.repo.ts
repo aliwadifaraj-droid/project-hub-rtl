@@ -1,6 +1,3 @@
-// Repository for the `bot_qa` table on Turso.
-// Server-only — do not import from client code.
-
 import { db, rowsToObjects } from "./db";
 
 export type BotQa = {
@@ -57,10 +54,10 @@ export async function searchActiveQa(tokens: string[], limit = 6): Promise<BotQa
   return rowsToObjects(r).map(decode);
 }
 
-/** All active QAs (used by matcher). */
+/** Escalation rules only; ordinary free-text questions must reach Groq. */
 export async function listActiveQa(): Promise<BotQa[]> {
   const r = await db.execute(
-    "SELECT * FROM bot_qa WHERE is_active = 1 ORDER BY sort_order ASC",
+    "SELECT * FROM bot_qa WHERE is_active = 1 AND action = 'escalate' ORDER BY sort_order ASC",
     [],
   );
   return rowsToObjects(r).map(decode);
