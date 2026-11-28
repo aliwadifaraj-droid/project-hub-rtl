@@ -82,7 +82,11 @@ export async function getQaById(id: string): Promise<Pick<BotQa, "answer" | "act
   );
   const rows = rowsToObjects(r);
   if (!rows.length) return null;
-  return { answer: String(rows[0].answer ?? ""), action: (rows[0].action ?? "none") as any };
+  const action = (rows[0].action ?? "none") as "none" | "escalate";
+  return {
+    answer: action === "escalate" ? String(rows[0].answer ?? "") : "",
+    action,
+  };
 }
 
 export async function listAllQa(): Promise<BotQa[]> {
