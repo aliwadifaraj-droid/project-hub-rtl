@@ -4,6 +4,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import {
+  hashPassword,
   verifyPassword,
   signSessionToken,
   setSessionCookie,
@@ -74,7 +75,7 @@ export const changePassword = createServerFn({ method: "POST" })
     if (!user) throw new Error("المستخدم غير موجود");
     const ok = await verifyPassword(data.currentPassword, user.password_hash);
     if (!ok) throw new Error("كلمة المرور الحالية غير صحيحة");
-    await updateUserPassword(user.id, await import("./auth.server").then(({ hashPassword }) => hashPassword(data.newPassword)));
+    await updateUserPassword(user.id, await hashPassword(data.newPassword));
     return { ok: true };
   });
 
@@ -107,7 +108,7 @@ export const resetPasswordWithToken = createServerFn({ method: "POST" })
     if (!tokenRow) throw new Error("الرابط غير صالح أو منتهي الصلاحية");
     const user = await findUserById(tokenRow.user_id);
     if (!user) throw new Error("المستخدم غير موجود");
-    await updateUserPassword(user.id, await import("./auth.server").then(({ hashPassword }) => hashPassword(data.newPassword)));
+    await updateUserPassword(user.id, await hashPassword(data.newPassword));
     await markPasswordResetTokenUsed(data.token);
     return { ok: true };
   });
