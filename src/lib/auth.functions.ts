@@ -1,10 +1,9 @@
-// Public auth server functions: signUp, signIn, signOut, getMe, changePassword, requestPasswordReset, resetPasswordWithToken.
+// Public auth server functions: signIn, signOut, getMe, changePassword, requestPasswordReset, resetPasswordWithToken.
 // ALL functions here are admin/employee only (users table). Client auth is in client.functions.ts.
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import {
-  hashPassword,
   verifyPassword,
   signSessionToken,
   setSessionCookie,
@@ -14,40 +13,16 @@ import {
 import {
   findUserByEmail,
   findUserById,
-  createUser,
-  countUsers,
-  grantRole,
   getRolesForUser,
   updateUserPassword,
 } from "./users.repo";
 import { createPasswordResetToken, getValidPasswordResetToken, markPasswordResetTokenUsed } from "./password-reset.repo";
 import { sendResendEmail } from "./resend-send.server";
-import { assertEmailAvailable } from "./email-dedup";
-
-const FIRST_ADMIN_EMAIL = "aliwadifaraj@gmail.com";
 
 const credsSchema = z.object({
   email: z.string().email().max(255).transform((s) => s.trim().toLowerCase()),
   password: z.string().min(6).max(72),
 });
-
-// تسجيل حساب ادمن/موظف جديد (users table only — NOT clients)
-export const signUp = createServerFn({ method: "POST" })
-  .inputValidator((d: unknown) => credsSchema.parse(d))
-  .handler(async ({ data }) => {
-    await assertEmailAvailable(data.email, "لوحة التحكم");
-    const hash = await hashPassword(data.password);
-    const userId = await createUser(data.email, hash);
-    // أول حساب يصبح ادمن تلقائياً
-    const userCount = await countUsers();
-    const isFirstAdmin = userCount === 1 || data.email === FIRST_ADMIN_EMAIL;
-    const role = isFirstAdmin ? "admin" : "user";
-    await grantRole(userId, role);
-    const roles = await getRolesForUser(userId);
-    const token = await signSessionToken({ sub: userId, email: data.email, roles });
-    setSessionCookie(token);
-    return { id: userId, email: data.email, roles };
-  });
 
 // تسجيل دخول الادمن/الموظفين (users table only — NOT clients)
 export const signIn = createServerFn({ method: "POST" })
@@ -57,6 +32,9 @@ export const signIn = createServerFn({ method: "POST" })
     if (!user) throw new Error("بيانات الدخول غير صحيحة");
     if (!await verifyPassword(data.password, user.password_hash)) throw new Error("بيانات الدخول غير صحيحة");
     const roles = await getRolesForUser(user.id);
+    if (!roles.includes("admin") && !roles.includes("employee")) {
+      throw new Error("بيانات الدخول غير صحيحة");
+    }
     const token = await signSessionToken({ sub: user.id, email: user.email, roles });
     setSessionCookie(token);
     return { id: user.id, email: user.email, roles };
@@ -76,11 +54,11 @@ export const getSessionClaimsPublic = createServerFn({ method: "GET" }).handler(
 export const getMe = createServerFn({ method: "GET" }).handler(async () => {
   const claims = await getSessionClaims();
   if (!claims) return null;
-  // تجاهل جلسات العملاء — لا يسمح للعملاء بدخول لوحة التحكم
   if (claims.roles?.includes("client")) return null;
   const user = await findUserById(claims.sub);
   if (!user) return null;
   const roles = await getRolesForUser(user.id);
+  if (!roles.includes("admin") && !roles.includes("employee")) return null;
   return { id: user.id, email: user.email, roles };
 });
 
@@ -91,13 +69,12 @@ export const changePassword = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const claims = await getSessionClaims();
     if (!claims) throw new Error("غير مصرح");
-    // تغيير كلمة المرور خاص بالادمن/الموظفين فقط
     if (claims.roles?.includes("client")) throw new Error("غير مصرح");
     const user = await findUserById(claims.sub);
     if (!user) throw new Error("المستخدم غير موجود");
     const ok = await verifyPassword(data.currentPassword, user.password_hash);
     if (!ok) throw new Error("كلمة المرور الحالية غير صحيحة");
-    await updateUserPassword(user.id, await hashPassword(data.newPassword));
+    await updateUserPassword(user.id, await import("./auth.server").then(({ hashPassword }) => hashPassword(data.newPassword)));
     return { ok: true };
   });
 
@@ -106,7 +83,6 @@ const emailSchema = z.object({ email: z.string().email().max(255).transform((s) 
 export const requestPasswordReset = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => emailSchema.parse(d))
   .handler(async ({ data }) => {
-    // إعادة تعيين كلمة المرور خاص بالادمن/الموظفين فقط (users table)
     const user = await findUserByEmail(data.email);
     if (user) {
       const token = await createPasswordResetToken(user.id);
@@ -129,10 +105,9 @@ export const resetPasswordWithToken = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const tokenRow = await getValidPasswordResetToken(data.token);
     if (!tokenRow) throw new Error("الرابط غير صالح أو منتهي الصلاحية");
-    // إعادة تعيين كلمة المرور خاص بالادمن/الموظفين فقط (users table)
     const user = await findUserById(tokenRow.user_id);
     if (!user) throw new Error("المستخدم غير موجود");
-    await updateUserPassword(user.id, await hashPassword(data.newPassword));
+    await updateUserPassword(user.id, await import("./auth.server").then(({ hashPassword }) => hashPassword(data.newPassword)));
     await markPasswordResetTokenUsed(data.token);
     return { ok: true };
   });
