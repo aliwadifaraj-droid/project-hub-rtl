@@ -112,20 +112,35 @@ async function isTeacherBanned(sub: string, email: string): Promise<boolean> {
   }
 }
 
+async function validateAdminAccount(claims: SessionClaims): Promise<SessionClaims | null> {
+  const isAdminPanelAccount = claims.roles.some((role) => role === "admin" || role === "employee" || role === "user");
+  if (!isAdminPanelAccount) return claims;
+
+  const { findUserById, getRolesForUser } = await import("./users.repo");
+  const user = await findUserById(claims.sub);
+  if (!user) return null;
+
+  const roles = await getRolesForUser(user.id);
+  if (!roles.includes("admin") && !roles.includes("employee")) return null;
+  return { ...claims, roles };
+}
+
 export async function getSessionClaims(): Promise<SessionClaims | null> {
   const token = readSessionCookie();
   if (!token) return null;
   const claims = await verifySessionToken(token);
   if (!claims) return null;
-  if (claims.roles?.includes("client")) {
-    const blocked = await isClientBlocked(claims.email);
+  const validatedClaims = await validateAdminAccount(claims);
+  if (!validatedClaims) return null;
+  if (validatedClaims.roles?.includes("client")) {
+    const blocked = await isClientBlocked(validatedClaims.email);
     if (blocked) return null;
   }
-  if (claims.roles?.includes("teacher")) {
-    const banned = await isTeacherBanned(claims.sub, claims.email);
+  if (validatedClaims.roles?.includes("teacher")) {
+    const banned = await isTeacherBanned(validatedClaims.sub, validatedClaims.email);
     if (banned) return null;
   }
-  return claims;
+  return validatedClaims;
 }
 
 export function setSessionCookie(token: string) {
