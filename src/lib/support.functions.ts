@@ -91,20 +91,20 @@ function projectDetails(p: { name: string; status: string; location: string | nu
 }
 
 function findProjectByQuery(rows: Array<{ name: string; location: string | null }>, query: string): number {
-  const qTokens = tokens(query);
+  const qTokens = tokens(query).filter((w) => w.length >= 3);
   if (!qTokens.length) return -1;
   let bestIdx = -1;
   let bestScore = 0;
   rows.forEach((r, i) => {
-    const nameNorm = normalizeAr(r.name);
-    const locNorm = normalizeAr(r.location ?? "");
+    const nameWords = normalizeAr(r.name).split(" ").filter((w) => w.length >= 3);
+    const locWords = normalizeAr(r.location ?? "").split(" ").filter((w) => w.length >= 3);
     let score = 0;
     const qJoined = qTokens.join(" ");
-    if (nameNorm && (nameNorm === qJoined || nameNorm.includes(qJoined) || qJoined.includes(nameNorm))) score += 10;
+    const nameNorm = normalizeAr(r.name);
+    if (nameNorm && nameNorm === qJoined) score += 10;
     for (const t of qTokens) {
-      if (t.length < 2) continue;
-      if (nameNorm.includes(t)) score += 3;
-      else if (locNorm && locNorm.includes(t)) score += 1;
+      if (nameWords.includes(t)) score += 3;
+      else if (locWords.includes(t)) score += 1;
     }
     if (score > bestScore) { bestScore = score; bestIdx = i; }
   });
@@ -115,11 +115,12 @@ async function answerProjectQuery(text: string): Promise<string | null> {
   const raw = (text ?? "").trim();
   if (!raw) return null;
   const tNorm = normalizeAr(raw);
-  const projectKeywords = ["مشروع", "مشاريع", "project"];
+  const projectKeywords = ["مشروع", "مشاريع", "project", "بروجكت"];
   const hasProjectWord = projectKeywords.some((k) => tNorm.includes(normalizeAr(k)));
+  if (!hasProjectWord) return null;
 
   const rows = (await projectsRepo.listAllProjects()).filter((p) => p.admin_approval === "approved");
-  if (!rows.length) return hasProjectWord ? "لا توجد مشاريع متاحة حالياً." : null;
+  if (!rows.length) return "لا توجد مشاريع متاحة حالياً.";
 
   if (hasProjectWord && (tNorm.includes("كم") || tNorm.includes("عدد") || tNorm.includes("count") || tNorm.includes("how many"))) {
     const active = rows.filter((r) => r.status === "active").length;
@@ -147,8 +148,6 @@ async function answerProjectQuery(text: string): Promise<string | null> {
   if (idx >= 0) {
     return projectDetails(rows[idx]);
   }
-
-  if (!hasProjectWord) return null;
 
   let filtered = rows;
   if (tNorm.includes("مفتوح") || tNorm.includes("متاح")) filtered = rows.filter((p) => p.status === "active");
