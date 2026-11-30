@@ -373,17 +373,17 @@ function asksAboutVip(text: string): boolean {
   return VIP_KEYWORDS.some((k) => t.includes(normalizeAr(k)));
 }
 
-const GROQ_PLATFORM_KEYWORDS = [
-  "منصة", "منصه", "العمران", "مقاول", "مقاولات", "مقاوله", "بناء", "تشييد", "ترميم", "تشطيب",
-  "مشروع", "مشاريع", "مناقصة", "مناقصات", "عرض سعر", "عروض", "تقديم عرض", "طلب", "طلبات", "طلبي",
-  "حالة الطلب", "شركة", "شركه", "عميل", "عملاء", "حساب", "تسجيل", "دخول", "دعم", "موظف", "اشتراك",
-  "باقة", "باقه", "vip", "دفع", "سداد", "فاتورة", "عقد", "عقود", "إشعار", "اشعار", "بريد", "إيميل",
-  "لوحة", "بوابة", "مراسلة", "رسالة", "تواصل", "خدمة", "خدمات", "اعتماد", "موافقة", "تسليم",
+const GROQ_BLOCKED_KEYWORDS = [
+  "طقس", "الطقس", "الجو", "احوال جوية", "احوال جويه", "درجة الحرارة", "درجات الحرارة", "حرارة", "حراره", "مناخ",
+  "مدينة", "مدينه", "مدن", "المدن", "عاصمة", "عاصمه", "عواصم", "العواصم",
+  "فنان", "فنانين", "فنانة", "فنانات", "فن", "الفن", "فنون", "مغني", "مغنية", "موسيقى", "موسيقي",
+  "ممثل", "ممثلة", "فيلم", "أفلام", "اغنية", "أغنية", "اغاني", "سينما",
 ].map(normalizeAr);
 
-function isGroqPlatformQuery(text: string): boolean {
+function isGroqBlockedQuery(text: string): boolean {
   const normalized = normalizeAr(text);
-  return GROQ_PLATFORM_KEYWORDS.some((keyword) => normalized.includes(keyword));
+  const words = new Set(normalized.split(" "));
+  return GROQ_BLOCKED_KEYWORDS.some((keyword) => keyword.includes(" ") ? normalized.includes(keyword) : words.has(keyword));
 }
 
 async function askGroq(userText: string, opts: {
@@ -603,7 +603,7 @@ export const visitorSendMessage = createServerFn({ method: "POST" })
     }
     const projectAnswer = requestAnswer ? null : await answerProjectQuery(data.body);
     let finalAnswer = answer || requestAnswer || projectAnswer;
-    if (!finalAnswer && settings?.groq_enabled !== false && isGroqPlatformQuery(data.body)) {
+    if (!finalAnswer && settings?.groq_enabled !== false && !isGroqBlockedQuery(data.body)) {
       finalAnswer = await askGroq(data.body, {
         model: settings?.groq_model,
         systemInstruction: settings?.gemini_system_instruction,
