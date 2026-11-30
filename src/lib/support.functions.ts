@@ -373,6 +373,19 @@ function asksAboutVip(text: string): boolean {
   return VIP_KEYWORDS.some((k) => t.includes(normalizeAr(k)));
 }
 
+const GROQ_PLATFORM_KEYWORDS = [
+  "منصة", "منصه", "العمران", "مقاول", "مقاولات", "مقاوله", "بناء", "تشييد", "ترميم", "تشطيب",
+  "مشروع", "مشاريع", "مناقصة", "مناقصات", "عرض سعر", "عروض", "تقديم عرض", "طلب", "طلبات", "طلبي",
+  "حالة الطلب", "شركة", "شركه", "عميل", "عملاء", "حساب", "تسجيل", "دخول", "دعم", "موظف", "اشتراك",
+  "باقة", "باقه", "vip", "دفع", "سداد", "فاتورة", "عقد", "عقود", "إشعار", "اشعار", "بريد", "إيميل",
+  "لوحة", "بوابة", "مراسلة", "رسالة", "تواصل", "خدمة", "خدمات", "اعتماد", "موافقة", "تسليم",
+].map(normalizeAr);
+
+function isGroqPlatformQuery(text: string): boolean {
+  const normalized = normalizeAr(text);
+  return GROQ_PLATFORM_KEYWORDS.some((keyword) => normalized.includes(keyword));
+}
+
 async function askGroq(userText: string, opts: {
   model?: string | null;
   systemInstruction?: string | null;
@@ -390,7 +403,7 @@ async function askGroq(userText: string, opts: {
     "2. اللهجة: سعودية ودودة 100%. ممنوع الفصحى المعقدة وممنوع الإنجليزية نهائياً.",
     "3. اختصار: ردك 3 أسطر بالكثير. لا تبدأ بـ \"كمساعد ذكي\" ولا تعتذر.",
     "4. لا تكتب think ولا --- ولا تشرح لنفسك. رد النتيجة فقط.",
-    "5. اذا كان السؤال عن المقاولات او المناقصات او البناء او التشييد جاوب باختصار من معرفتك العامة واذا كان السؤال خارج مجال البناء مثل الطقس والعواصم اعتذر وقل اقدر اساعدك في شي يخص المنصة او البناء",
+    "5. أجب فقط عن المنصة وخدماتها والمقاولات والمشاريع والبناء والتشييد. إذا كان السؤال خارج هذا النطاق مثل المدن والعواصم والفنانين والطقس، اعتذر وقل أقدر أساعدك في شيء يخص المنصة أو البناء.",
     "6. الدفع والعقود والحسابات: ردك ثابت: \"لمساعدتك بشكل دقيق يرجى التواصل مع الدعم الفني\".",
     "7. لا تأليف أبداً. إذا ما تدري قول: \"للتفاصيل الدقيقة راجع قسم المشاريع او كلم الدعم الفني\".",
     "8. نحن منصة إلكترونية 100%. كل الخدمات أونلاين. ما عندنا مقر.",
@@ -590,7 +603,7 @@ export const visitorSendMessage = createServerFn({ method: "POST" })
     }
     const projectAnswer = requestAnswer ? null : await answerProjectQuery(data.body);
     let finalAnswer = answer || requestAnswer || projectAnswer;
-    if (!finalAnswer && settings?.groq_enabled !== false) {
+    if (!finalAnswer && settings?.groq_enabled !== false && isGroqPlatformQuery(data.body)) {
       finalAnswer = await askGroq(data.body, {
         model: settings?.groq_model,
         systemInstruction: settings?.gemini_system_instruction,
