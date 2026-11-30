@@ -13,7 +13,7 @@ import { registerTeacher, signInTeacher } from "@/lib/haraj.functions";
 export const Route = createFileRoute("/client-login")({ head: () => ({ meta: [{ name: "theme-color", content: "#0f172a" }, { name: "apple-mobile-web-app-title", content: "لوحة العميل" }], links: [{ rel: "manifest", href: "/manifest-client.json" }] }), component: UnifiedLoginPage });
 type Role = "client" | "owner" | "teacher";
 const ROLE_META: Record<Role, { label: string; description: string; icon: typeof Users }> = { client: { label: "عميل", description: "متابعة المشاريع وتقديم عروض الأسعار", icon: Users }, owner: { label: "صاحب مشروع", description: "نشر مشاريعك ومتابعة الطلبات الواردة", icon: Building2 }, teacher: { label: "معلم", description: "إدارة ملفك المهني ومتابعة العروض", icon: Hammer } };
-const PROFESSIONS = ["مهندس مدني", "مهندس معماري", "حداد", "نجار", "بناء", "كهربائي", "سباك", "مليس", "دهان", "أخرى"];
+const PROFESSIONS = ["مهندس مدني", "مهندس معماري", "حداد", "نجار", "بناء", "كهربائي", "سباك", "مليس", "دهان"];
 const HARAJ_CITIES = ["الرياض", "جدة", "مكة المكرمة", "المدينة المنورة", "الدمام", "الخبر", "الطائف", "أبها", "تبوك", "حائل", "جازان", "نجران", "بريدة", "الخرج", "ينبع", "الأحساء"];
 const inputClass = "w-full rounded-2xl border border-[#d9cdbf] bg-[#fffdfa] px-4 py-3.5 text-sm text-[#3a2615] outline-none focus:border-[#a97925] focus:ring-2 focus:ring-[#a97925]/15";
 const OWNER_SESSION_RETRY_DELAYS_MS = [100, 250, 500] as const;
