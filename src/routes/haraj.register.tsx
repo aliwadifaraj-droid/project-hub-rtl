@@ -28,7 +28,6 @@ const PROFESSIONS = [
   "سباك",
   "مليس",
   "دهان",
-  "أخرى",
 ];
 
 const HARAJ_CITIES = [
