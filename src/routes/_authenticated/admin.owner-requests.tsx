@@ -37,6 +37,7 @@ function OwnerRequestsPage() {
       await setApproval({ data: { owner_id: owner.id, approval_status: decision } });
       toast.success(decision === "approved" ? "تم قبول الطلب وتمكين صاحب المشروع من الدخول" : "تم رفض الطلب");
       qc.invalidateQueries({ queryKey: ["admin-owner-requests"] });
+      qc.invalidateQueries({ queryKey: ["pending-owner-requests-count"] });
     } catch (e: any) {
       toast.error(e?.message ?? "حدث خطأ");
     } finally {
