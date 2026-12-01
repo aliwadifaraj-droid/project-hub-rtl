@@ -118,6 +118,7 @@ export function SupportChatWidget() {
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
+  const [isWaitingForReply, setIsWaitingForReply] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const idleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const bubbleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -193,6 +194,7 @@ export function SupportChatWidget() {
     setToken("");
     setInput("");
     setSendError(null);
+    setIsWaitingForReply(false);
     if (typeof window !== "undefined") localStorage.removeItem(TOKEN_KEY);
     if (t) {
       try { await endFn({ data: { visitorToken: t } }); } catch {}
@@ -255,6 +257,13 @@ export function SupportChatWidget() {
   const status = chatData?.chat?.status ?? "bot";
   const lastMsg = messages[messages.length - 1];
   const showEndAfterBot = !!lastMsg && (lastMsg.sender === "bot" || lastMsg.sender === "admin");
+
+  useEffect(() => {
+    const last = messages[messages.length - 1];
+    if (messages.length === 0 || !last || last.sender !== "visitor") {
+      setIsWaitingForReply(false);
+    }
+  }, [messages]);
 
   const offerTriggerId = useMemo(() => {
     const m = [...messages].reverse().find((x) => x.sender === "bot" && x.body.includes(OFFER_FLOW_MARKER));
@@ -450,11 +459,13 @@ export function SupportChatWidget() {
     try {
       await startFn({ data: { visitorToken: token } });
       await sendFn({ data: { visitorToken: token, body, qaId: qaId != null ? String(qaId) : null } });
+      setIsWaitingForReply(true);
       setInput("");
       qc.invalidateQueries({ queryKey: ["support-visitor-chat", token] });
       resetIdle();
     } catch {
       setSendError("تعذر إرسال الرسالة، حاول مرة أخرى.");
+      setIsWaitingForReply(false);
     } finally {
       setSending(false);
     }
@@ -547,7 +558,7 @@ export function SupportChatWidget() {
               );
             })}
 
-            {lastMsg?.sender === "visitor" && (
+            {isWaitingForReply && (
               <div className="flex justify-start">
                 <div className="flex items-center gap-1 rounded-2xl border border-border bg-background px-3 py-2.5 shadow-sm">
                   {[0, 150, 300].map((delay) => (
