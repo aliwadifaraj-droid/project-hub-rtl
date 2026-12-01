@@ -12,7 +12,12 @@ type OwnerWithProfile = {
   bio: string;
   created_at: string;
   banned: number;
+  approval_status: string;
 };
+
+async function ensureApprovalStatusColumn(): Promise<void> {
+  await db.execute(`ALTER TABLE project_owners ADD COLUMN approval_status TEXT NOT NULL DEFAULT 'approved'`).catch(() => {});
+}
 
 async function ensureBannedColumn(): Promise<void> {
   await db.execute(
@@ -23,9 +28,10 @@ async function ensureBannedColumn(): Promise<void> {
 export const adminListProjectOwners = createServerFn({ method: "GET" })
   .middleware([requireAdmin])
   .handler(async () => {
+    await ensureApprovalStatusColumn();
     await ensureBannedColumn();
     const result = await db.execute(
-      `SELECT po.id, po.email, po.created_at, po.banned,
+      `SELECT po.id, po.email, po.created_at, po.banned, po.approval_status,
               COALESCE(pop.company_name, '') AS company_name,
               COALESCE(pop.phone, '') AS phone,
               COALESCE(pop.city, '') AS city,
@@ -43,9 +49,30 @@ export const adminListProjectOwners = createServerFn({ method: "GET" })
       bio: String(r.bio ?? ""),
       created_at: String(r.created_at ?? ""),
       banned: Number(r.banned ?? 0),
+      approval_status: String(r.approval_status ?? "approved"),
     }));
   });
 
+export const adminSetProjectOwnerApproval = createServerFn({ method: "POST" })
+  .middleware([requireAdmin])
+  .inputValidator(
+    (d: { owner_id: string; approval_status: "approved" | "rejected" }) =>
+      z.object({ owner_id: z.string().min(1), approval_status: z.enum(["approved", "rejected"]) }).parse(d),
+  )
+  .handler(async ({ data }) => {
+    await ensureApprovalStatusColumn();
+    await db.execute(
+      `UPDATE project_owners SET approval_status = ? WHERE id = ?`,
+      [data.approval_status, data.owner_id],
+    );
+    if (data.approval_status === "rejected") {
+      await db.execute(
+        `UPDATE project_owner_sessions SET revoked_at = ? WHERE owner_id = ? AND revoked_at IS NULL`,
+        [new Date().toISOString(), data.owner_id],
+      ).catch(() => {});
+    }
+    return { ok: true as const };
+  });
 export const adminToggleBanProjectOwner = createServerFn({ method: "POST" })
   .middleware([requireAdmin])
   .inputValidator(
