@@ -15,6 +15,7 @@ import { SAUDI_CITIES } from "@/lib/saudi-cities";
 
 const TOKEN_KEY = "support_visitor_token_v1";
 const IDLE_MS = 5 * 60 * 1000;
+const MIN_TYPING_MS = 1800;
 const OFFER_FLOW_MARKER = "__OFFER_FLOW__";
 const VIP_FLOW_MARKER = "__VIP_FLOW__";
 
@@ -122,6 +123,9 @@ export function SupportChatWidget() {
   const scrollRef = useRef<HTMLDivElement>(null);
   const idleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const bubbleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const sentAtRef = useRef(0);
+  const baseIdRef = useRef<string | null>(null);
+  const holdTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Offer (price quote) wizard state
   const [offerMsgId, setOfferMsgId] = useState<string | null>(null);
@@ -195,6 +199,7 @@ export function SupportChatWidget() {
     setInput("");
     setSendError(null);
     setIsWaitingForReply(false);
+    if (holdTimerRef.current) { clearTimeout(holdTimerRef.current); holdTimerRef.current = null; }
     if (typeof window !== "undefined") localStorage.removeItem(TOKEN_KEY);
     if (t) {
       try { await endFn({ data: { visitorToken: t } }); } catch {}
@@ -256,14 +261,41 @@ export function SupportChatWidget() {
   const messages = chatData?.messages ?? [];
   const status = chatData?.chat?.status ?? "bot";
   const lastMsg = messages[messages.length - 1];
-  const showEndAfterBot = !!lastMsg && (lastMsg.sender === "bot" || lastMsg.sender === "admin");
+
+  const visibleMessages = useMemo(() => {
+    if (!isWaitingForReply) return messages;
+    const baseIdx = baseIdRef.current
+      ? messages.findIndex((msg) => String(msg.id) === baseIdRef.current)
+      : -1;
+    if (baseIdx === -1) return messages;
+    let end = messages.length;
+    for (let i = messages.length - 1; i > baseIdx; i--) {
+      if (messages[i].sender === "visitor") { end = i + 1; break; }
+      end = i;
+    }
+    return messages.slice(0, end);
+  }, [messages, isWaitingForReply]);
+
+  const lastVisibleMsg = visibleMessages[visibleMessages.length - 1];
+  const showEndAfterBot = !!lastVisibleMsg && (lastVisibleMsg.sender === "bot" || lastVisibleMsg.sender === "admin");
 
   useEffect(() => {
+    if (!isWaitingForReply) return;
     const last = messages[messages.length - 1];
-    if (messages.length === 0 || !last || last.sender !== "visitor") {
+    if (!last || last.sender === "visitor") return;
+    if (baseIdRef.current !== null && String(last.id) === baseIdRef.current) return;
+    const elapsed = Date.now() - sentAtRef.current;
+    const remaining = MIN_TYPING_MS - elapsed;
+    if (remaining > 0) {
+      if (holdTimerRef.current) clearTimeout(holdTimerRef.current);
+      holdTimerRef.current = setTimeout(() => {
+        holdTimerRef.current = null;
+        setIsWaitingForReply(false);
+      }, remaining);
+    } else {
       setIsWaitingForReply(false);
     }
-  }, [messages]);
+  }, [messages, isWaitingForReply]);
 
   const offerTriggerId = useMemo(() => {
     const m = [...messages].reverse().find((x) => x.sender === "bot" && x.body.includes(OFFER_FLOW_MARKER));
@@ -449,7 +481,10 @@ export function SupportChatWidget() {
   }, [messages.length, open]);
 
   useEffect(() => { resetIdle(); }, [messages.length, resetIdle]);
-  useEffect(() => () => { if (idleTimer.current) clearTimeout(idleTimer.current); }, []);
+  useEffect(() => () => {
+    if (idleTimer.current) clearTimeout(idleTimer.current);
+    if (holdTimerRef.current) clearTimeout(holdTimerRef.current);
+  }, []);
 
   async function handleSend(text: string, qaId?: string | null) {
     if (!token || !text.trim() || sending) return;
@@ -459,6 +494,9 @@ export function SupportChatWidget() {
     try {
       await startFn({ data: { visitorToken: token } });
       await sendFn({ data: { visitorToken: token, body, qaId: qaId != null ? String(qaId) : null } });
+      if (holdTimerRef.current) { clearTimeout(holdTimerRef.current); holdTimerRef.current = null; }
+      sentAtRef.current = Date.now();
+      baseIdRef.current = lastMsg ? String(lastMsg.id) : null;
       setIsWaitingForReply(true);
       setInput("");
       qc.invalidateQueries({ queryKey: ["support-visitor-chat", token] });
@@ -532,7 +570,7 @@ export function SupportChatWidget() {
           </div>
 
           <div ref={scrollRef} className="flex-1 space-y-2 overflow-y-auto bg-secondary/30 p-3">
-            {messages.map((m) => {
+            {visibleMessages.map((m) => {
               const mine = m.sender === "visitor";
               const isSystem = m.sender === "system";
               if (isSystem) {
