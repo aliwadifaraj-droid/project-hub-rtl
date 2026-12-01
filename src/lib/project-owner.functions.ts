@@ -9,7 +9,7 @@ import { notifyVipSubscribersOfNewProject, detectCity } from "./vip-notify.serve
 import { listActiveByCity } from "./vip.repo";
 import { assertEmailAvailable } from "./email-dedup";
 
-type OwnerRow = { id: string; email: string; password_hash: string };
+type OwnerRow = { id: string; email: string; password_hash: string; approval_status: string };
 
 const ownerProfileSchema = z.object({
   email: z.string().email().max(255).transform((value) => value.trim().toLowerCase()),
@@ -23,22 +23,23 @@ const ownerProfileSchema = z.object({
 
 async function ensureOwnerTables(): Promise<void> {
   await db.batch([
-    { sql: `CREATE TABLE IF NOT EXISTS project_owners (id TEXT PRIMARY KEY, email TEXT NOT NULL UNIQUE COLLATE NOCASE, password_hash TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT (datetime('now')))` , args: [] },
+    { sql: `CREATE TABLE IF NOT EXISTS project_owners (id TEXT PRIMARY KEY, email TEXT NOT NULL UNIQUE COLLATE NOCASE, password_hash TEXT NOT NULL, approval_status TEXT NOT NULL DEFAULT 'pending', created_at TEXT NOT NULL DEFAULT (datetime('now')))` , args: [] },
     { sql: `CREATE TABLE IF NOT EXISTS project_owner_profiles (id TEXT PRIMARY KEY, owner_id TEXT NOT NULL UNIQUE, company_name TEXT NOT NULL DEFAULT '', phone TEXT NOT NULL DEFAULT '', city TEXT NOT NULL DEFAULT '', bio TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL DEFAULT (datetime('now')))` , args: [] },
     { sql: `CREATE TABLE IF NOT EXISTS project_owner_sessions (id TEXT PRIMARY KEY, owner_id TEXT NOT NULL UNIQUE, created_at TEXT NOT NULL DEFAULT (datetime('now')), last_login_at TEXT NOT NULL DEFAULT (datetime('now')), revoked_at TEXT)` , args: [] },
   ]);
+  await db.execute(`ALTER TABLE project_owners ADD COLUMN approval_status TEXT NOT NULL DEFAULT 'approved'`).catch(() => {});
 }
 
 async function findOwnerByEmail(email: string): Promise<OwnerRow | null> {
-  const result = await db.execute("SELECT id,email,password_hash FROM project_owners WHERE lower(email) = lower(?) LIMIT 1", [email]);
+  const result = await db.execute("SELECT id,email,password_hash,approval_status FROM project_owners WHERE lower(email) = lower(?) LIMIT 1", [email]);
   const row = rowsToObjects<OwnerRow>(result)[0];
-  return row ? { id: String(row.id), email: String(row.email), password_hash: String(row.password_hash) } : null;
+  return row ? { id: String(row.id), email: String(row.email), password_hash: String(row.password_hash), approval_status: String(row.approval_status ?? 'approved') } : null;
 }
 
 async function findOwnerById(id: string): Promise<OwnerRow | null> {
-  const result = await db.execute("SELECT id,email,password_hash FROM project_owners WHERE id = ? LIMIT 1", [id]);
+  const result = await db.execute("SELECT id,email,password_hash,approval_status FROM project_owners WHERE id = ? LIMIT 1", [id]);
   const row = rowsToObjects<OwnerRow>(result)[0];
-  return row ? { id: String(row.id), email: String(row.email), password_hash: String(row.password_hash) } : null;
+  return row ? { id: String(row.id), email: String(row.email), password_hash: String(row.password_hash), approval_status: String(row.approval_status ?? 'approved') } : null;
 }
 
 async function activateOwnerSession(ownerId: string): Promise<void> {
@@ -70,8 +71,7 @@ export const signUpProjectOwner = createServerFn({ method: "POST" })
       { sql: "INSERT INTO project_owners (id,email,password_hash,created_at) VALUES (?,?,?,?)", args: [ownerId, data.email, hashedPassword, new Date().toISOString()] },
       { sql: `INSERT INTO project_owner_profiles (id,owner_id,company_name,phone,city,bio,created_at) VALUES (?,?,?,?,?,?,?)`, args: [crypto.randomUUID(), ownerId, data.company_name, data.phone, data.city, data.bio, new Date().toISOString()] },
     ]);
-    await signOwnerSession({ id: ownerId, email: data.email, password_hash: "" });
-    return { id: ownerId, email: data.email, roles: ["project_owner"] };
+    return { id: ownerId, email: data.email, status: "pending" as const };
   });
 
 export const signInProjectOwner = createServerFn({ method: "POST" })
@@ -80,6 +80,8 @@ export const signInProjectOwner = createServerFn({ method: "POST" })
     await ensureOwnerTables();
     const owner = await findOwnerByEmail(data.email.trim().toLowerCase());
     if (!owner || !(await verifyPassword(data.password, owner.password_hash))) throw new Error("بيانات الدخول غير صحيحة");
+    if (owner.approval_status === "pending") throw new Error("تم استلام طلبك، حسابك قيد المراجعة بانتظار موافقة الإدارة");
+    if (owner.approval_status === "rejected") throw new Error("تم رفض طلب إنشاء الحساب. يرجى التواصل مع الإدارة");
     await signOwnerSession(owner);
     return { id: owner.id, email: owner.email, roles: ["project_owner"] };
   });
@@ -99,7 +101,7 @@ export const getProjectOwnerSession = createServerFn({ method: "GET" }).handler(
   const claims = await getSessionClaims();
   if (!claims?.roles.includes("project_owner") || !(await hasActiveOwnerSession(claims.sub))) return null;
   const owner = await findOwnerById(claims.sub);
-  if (!owner) return null;
+  if (!owner || owner.approval_status !== "approved") return null;
   const profileResult = await db.execute("SELECT company_name,phone,city,bio FROM project_owner_profiles WHERE owner_id = ? LIMIT 1", [owner.id]);
   const profile = rowsToObjects<Record<string, unknown>>(profileResult)[0];
   return { id: owner.id, email: owner.email, company_name: String(profile?.company_name ?? ""), phone: String(profile?.phone ?? ""), city: String(profile?.city ?? ""), cr_number: "", bio: String(profile?.bio ?? "") };
@@ -110,7 +112,8 @@ const projectSchema = z.object({
 });
 
 async function requireActiveOwner(ownerId: string, roles: string[]): Promise<void> {
-  if (!roles.includes("project_owner") || !(await hasActiveOwnerSession(ownerId))) throw new Error("غير مصرح");
+  const owner = await findOwnerById(ownerId);
+  if (!roles.includes("project_owner") || !(await hasActiveOwnerSession(ownerId)) || owner?.approval_status !== "approved") throw new Error("غير مصرح");
 }
 
 async function isOwnerBanned(ownerId: string): Promise<boolean> {
