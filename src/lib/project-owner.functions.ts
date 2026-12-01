@@ -68,7 +68,7 @@ export const signUpProjectOwner = createServerFn({ method: "POST" })
     const ownerId = crypto.randomUUID();
     const hashedPassword = await hashPassword(data.password);
     await db.batch([
-      { sql: "INSERT INTO project_owners (id,email,password_hash,created_at) VALUES (?,?,?,?)", args: [ownerId, data.email, hashedPassword, new Date().toISOString()] },
+      { sql: "INSERT INTO project_owners (id,email,password_hash,approval_status,created_at) VALUES (?,?,?,?,?)", args: [ownerId, data.email, hashedPassword, "pending", new Date().toISOString()] },
       { sql: `INSERT INTO project_owner_profiles (id,owner_id,company_name,phone,city,bio,created_at) VALUES (?,?,?,?,?,?,?)`, args: [crypto.randomUUID(), ownerId, data.company_name, data.phone, data.city, data.bio, new Date().toISOString()] },
     ]);
     return { id: ownerId, email: data.email, status: "pending" as const };
