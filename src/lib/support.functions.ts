@@ -124,8 +124,9 @@ async function answerProjectQuery(text: string): Promise<string | null> {
 
   if (hasProjectWord && (tNorm.includes("كم") || tNorm.includes("عدد") || tNorm.includes("count") || tNorm.includes("how many"))) {
     const active = rows.filter((r) => r.status === "active").length;
-    const delivered = rows.filter((r) => r.status === "delivered").length;
-    return `عدد المشاريع المعتمدة: ${rows.length}\n• مفتوح للعروض: ${active}\n• تم التسليم: ${delivered}`;
+const delivered = rows.filter((r) => r.status === "delivered").length;
+const cancelled = rows.filter((r) => r.status === "cancelled").length;
+return `عدد المشاريع المعتمدة: ${rows.length}\n• مفتوح للعروض: ${active}\n• تم التسليم: ${delivered}\n• ملغي: ${cancelled}`;
   }
 
   const cityRe = /^\s*(?:مشاريع|projects)\s+(?:في|by|in)?\s*(.+)$/i;
