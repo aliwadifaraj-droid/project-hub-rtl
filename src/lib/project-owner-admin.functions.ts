@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { db, rowsToObjects } from "./db";
 import { requireAdmin } from "./auth-middleware.server";
+import { sendResendEmail } from "./resend-send.server";
 
 type OwnerWithProfile = {
   id: string;
@@ -53,6 +54,14 @@ export const adminListProjectOwners = createServerFn({ method: "GET" })
     }));
   });
 
+export const countPendingProjectOwnerRequests = createServerFn({ method: "GET" })
+  .middleware([requireAdmin])
+  .handler(async () => {
+    await ensureApprovalStatusColumn();
+    const result = await db.execute(`SELECT COUNT(*) AS count FROM project_owners WHERE approval_status = 'pending'`);
+    return Number(rowsToObjects<{ count: number }>(result)[0]?.count ?? 0);
+  });
+
 export const adminSetProjectOwnerApproval = createServerFn({ method: "POST" })
   .middleware([requireAdmin])
   .inputValidator(
@@ -65,6 +74,17 @@ export const adminSetProjectOwnerApproval = createServerFn({ method: "POST" })
       `UPDATE project_owners SET approval_status = ? WHERE id = ?`,
       [data.approval_status, data.owner_id],
     );
+    const ownerResult = await db.execute(`SELECT email FROM project_owners WHERE id = ? LIMIT 1`, [data.owner_id]);
+    const owner = rowsToObjects<{ email: string }>(ownerResult)[0];
+    if (owner?.email) {
+      await sendResendEmail({
+        to: owner.email,
+        subject: data.approval_status === "approved" ? "تمت الموافقة على حساب صاحب المشروع" : "تم رفض طلب إنشاء حساب صاحب المشروع",
+        html: data.approval_status === "approved"
+          ? `<div dir="rtl" lang="ar" style="font-family:Arial,sans-serif;line-height:1.8"><h2>تمت الموافقة على حسابك</h2><p>يسعدنا إبلاغك بأن الإدارة وافقت على طلب إنشاء حساب صاحب المشروع.</p><p>يمكنك الآن تسجيل الدخول إلى لوحة صاحب المشروع والبدء باستخدام حسابك.</p></div>`
+          : `<div dir="rtl" lang="ar" style="font-family:Arial,sans-serif;line-height:1.8"><h2>تم رفض طلب إنشاء الحساب</h2><p>نأسف لإبلاغك بأن الإدارة رفضت طلب إنشاء حساب صاحب المشروع.</p><p>للاستفسار، يرجى التواصل مع الإدارة.</p></div>`,
+      });
+    }
     if (data.approval_status === "rejected") {
       await db.execute(
         `UPDATE project_owner_sessions SET revoked_at = ? WHERE owner_id = ? AND revoked_at IS NULL`,
