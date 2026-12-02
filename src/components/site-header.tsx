@@ -259,7 +259,7 @@ export function SiteHeader() {
 
         <div className="flex shrink-0 items-center gap-2 lg:hidden">
           <Link
-            to="/auth"
+            to="/client"
             onClick={closeMobileMenu}
             className="rounded-md bg-foreground px-3 py-2 text-sm font-semibold text-background transition hover:bg-foreground/90"
           >
@@ -267,7 +267,7 @@ export function SiteHeader() {
           </Link>
           <button
             type="button"
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            onClick={() => setMobileMenuOpen((isOpen) => !isOpen)}
             aria-label={mobileMenuOpen ? "إغلاق القائمة" : "فتح القائمة"}
             aria-expanded={mobileMenuOpen}
             className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-border bg-background text-foreground transition hover:bg-secondary"
@@ -277,8 +277,10 @@ export function SiteHeader() {
         </div>
       </div>
 
-      {mobileMenuOpen && (
-        <div className="fixed inset-x-0 bottom-0 top-16 z-50 lg:hidden">
+      <div
+        aria-hidden={!mobileMenuOpen}
+        className={"fixed inset-x-0 bottom-0 top-16 z-50 lg:hidden " + (mobileMenuOpen ? "pointer-events-auto" : "pointer-events-none")}
+      >
           <button
             type="button"
             aria-label="إغلاق القائمة"
@@ -287,7 +289,7 @@ export function SiteHeader() {
           />
           <aside className="absolute inset-y-0 end-0 w-[min(20rem,calc(100vw-2rem))] overflow-y-auto border-s border-border bg-background p-4 shadow-xl">
             <nav className="flex flex-col gap-1">
-              {!hideClientLinks && !onClientPortal && !isStandalone && (
+              <>
                 <>
                   <Link
                     to="/projects"
@@ -318,7 +320,7 @@ export function SiteHeader() {
                     <ClipboardList className="h-4 w-4" /> طلباتي
                   </Link>
                 </>
-              )}
+              </>
               <Link
                 to="/client-portal"
                 onClick={closeMobileMenu}
@@ -326,7 +328,7 @@ export function SiteHeader() {
               >
                 <Briefcase className="h-4 w-4" /> بوابة العملاء
               </Link>
-              {!onClientPortal && (
+
                 <Link
                   to="/contact"
                   onClick={closeMobileMenu}
@@ -334,11 +336,11 @@ export function SiteHeader() {
                 >
                   تواصل بنا
                 </Link>
-              )}
+
             </nav>
           </aside>
         </div>
-      )}
+      </div>
     </header>
   );
 }
