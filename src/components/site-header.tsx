@@ -285,13 +285,12 @@ export function SiteHeader() {
             type="button"
             aria-label="إغلاق القائمة"
             onClick={closeMobileMenu}
-            className="absolute inset-0 bg-foreground/20"
+            className={"absolute inset-0 bg-foreground/20 transition-opacity " + (mobileMenuOpen ? "opacity-100" : "opacity-0")}
           />
-          <aside className="absolute inset-y-0 end-0 w-[min(20rem,calc(100vw-2rem))] overflow-y-auto border-s border-border bg-background p-4 shadow-xl">
+          <aside className={"absolute inset-y-0 end-0 w-[min(20rem,calc(100vw-2rem))] overflow-y-auto border-s border-border bg-background p-4 shadow-xl transition-transform duration-200 " + (mobileMenuOpen ? "translate-x-0" : "translate-x-full")}>
             <nav className="flex flex-col gap-1">
               <>
-                <>
-                  <Link
+                <Link
                     to="/projects"
                     onClick={closeMobileMenu}
                     className="rounded-md px-3 py-3 text-sm font-medium text-foreground transition hover:bg-secondary"
@@ -319,7 +318,6 @@ export function SiteHeader() {
                   >
                     <ClipboardList className="h-4 w-4" /> طلباتي
                   </Link>
-                </>
               </>
               <Link
                 to="/client-portal"
