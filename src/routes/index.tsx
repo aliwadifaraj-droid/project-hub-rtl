@@ -108,7 +108,7 @@ function HomePage() {
         <section className="fixed inset-x-0 top-16 z-50 border-b border-border/60 bg-background transition-[height] duration-300 ease-in-out">
           <div className="container mx-auto px-3 sm:px-4"><HeroSlider compact={compactBanner} /></div>
         </section>
-        <section className="container mx-auto px-4 py-7 sm:py-10">
+        <section className="container mx-auto hidden px-4 py-7 sm:block sm:py-10">
           {projects.length === 0 ? <p className="py-14 text-center text-muted-foreground">لا توجد مشاريع متاحة حالياً.</p> : <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{projects.map((p) => <Link key={p.id} to="/project/$id" params={{ id: p.id }} className="group overflow-hidden rounded-xl border border-border/60 bg-card shadow-sm transition hover:shadow-lg"><div className="aspect-[4/3] overflow-hidden bg-muted"><img src={pickImage(p)} alt={p.name} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" /></div><div className="space-y-2 p-4"><h2 className="line-clamp-1 text-lg font-bold text-foreground">{p.name}</h2><p className="line-clamp-2 text-sm text-muted-foreground">{p.description}</p><div className="flex flex-wrap gap-3 pt-2 text-xs text-muted-foreground"><span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5" />{p.location}</span><span className="inline-flex items-center gap-1"><Clock className="h-3.5 w-3.5" />{p.duration}</span></div><div className="inline-flex items-center gap-1 pt-3 text-sm font-semibold text-foreground">عرض التفاصيل <ArrowLeft className="h-4 w-4" /></div></div></Link>)}</div>}
         </section>
       </main>
