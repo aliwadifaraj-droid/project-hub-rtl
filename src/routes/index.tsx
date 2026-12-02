@@ -84,6 +84,7 @@ function HeroSlider({ compact }: { compact: boolean }) {
 
 function HomePage() {
   const [compactBanner, setCompactBanner] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     const handleScroll = () => setCompactBanner(window.scrollY > 100);
@@ -94,9 +95,12 @@ function HomePage() {
 
   return (
     <div className="min-h-screen flex flex-col bg-background" dir="rtl">
-      <SiteHeader />
+      <SiteHeader onMobileMenuChange={setMobileMenuOpen} />
       <main className="flex-1 pt-[180px] sm:pt-[220px]">
-        <section className="fixed inset-x-0 top-16 z-50 border-b border-border/60 bg-background transition-[height] duration-300 ease-in-out">
+        <section
+          aria-hidden={mobileMenuOpen}
+          className={"fixed inset-x-0 top-16 z-50 border-b border-border/60 bg-background transition-[height] duration-300 ease-in-out " + (mobileMenuOpen ? "hidden lg:block" : "")}
+        >
           <div className="container mx-auto px-3 sm:px-4"><HeroSlider compact={compactBanner} /></div>
         </section>
       </main>

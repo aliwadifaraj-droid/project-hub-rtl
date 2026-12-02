@@ -16,7 +16,7 @@ import { hasAdminRole } from "@/lib/role-label";
 
 const CHAT_SEEN_KEY = "team_chat_last_seen";
 
-export function SiteHeader() {
+export function SiteHeader({ onMobileMenuChange }: { onMobileMenuChange?: (open: boolean) => void } = {}) {
   const [signedIn, setSignedIn] = useState(false);
   const [open, setOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -54,7 +54,8 @@ export function SiteHeader() {
 
   useEffect(() => {
     setMobileMenuOpen(false);
-  }, [path]);
+    onMobileMenuChange?.(false);
+  }, [path, onMobileMenuChange]);
 
   const { data: roles } = useQuery({
     queryKey: ["my-roles"],
@@ -107,6 +108,15 @@ export function SiteHeader() {
 
   function closeMobileMenu() {
     setMobileMenuOpen(false);
+    onMobileMenuChange?.(false);
+  }
+
+  function toggleMobileMenu() {
+    setMobileMenuOpen((isOpen) => {
+      const next = !isOpen;
+      onMobileMenuChange?.(next);
+      return next;
+    });
   }
 
   if (path.startsWith("/haraj")) return null;
@@ -267,7 +277,7 @@ export function SiteHeader() {
           </Link>
           <button
             type="button"
-            onClick={() => setMobileMenuOpen((isOpen) => !isOpen)}
+            onClick={toggleMobileMenu}
             aria-label={mobileMenuOpen ? "إغلاق القائمة" : "فتح القائمة"}
             aria-expanded={mobileMenuOpen}
             className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-border bg-background text-foreground transition hover:bg-secondary"
