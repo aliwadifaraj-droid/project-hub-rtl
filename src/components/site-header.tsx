@@ -259,7 +259,7 @@ export function SiteHeader() {
 
         <div className="flex shrink-0 items-center gap-2 lg:hidden">
           <Link
-            to="/client"
+            to="/client-login"
             onClick={closeMobileMenu}
             className="rounded-md bg-foreground px-3 py-2 text-sm font-semibold text-background transition hover:bg-foreground/90"
           >
@@ -279,7 +279,7 @@ export function SiteHeader() {
 
       <div
         aria-hidden={!mobileMenuOpen}
-        className={"fixed inset-x-0 bottom-0 top-16 z-50 lg:hidden " + (mobileMenuOpen ? "pointer-events-auto" : "pointer-events-none")}
+        className={"absolute inset-x-0 top-full h-[calc(100dvh-4rem)] z-50 lg:hidden " + (mobileMenuOpen ? "pointer-events-auto" : "pointer-events-none")}
       >
           <button
             type="button"
