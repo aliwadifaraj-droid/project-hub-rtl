@@ -1,11 +1,10 @@
 import { useEffect, useState } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
+import { createFileRoute } from "@tanstack/react-router";
+import { queryOptions } from "@tanstack/react-query";
 import { listProjects } from "@/lib/admin.functions";
-import { resolveImage, buildR2Url } from "@/data/projects";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
-import { ArrowLeft, ArrowRight, BriefcaseBusiness, Clock, Hammer, House, Layers3, MapPin } from "lucide-react";
+import { ArrowLeft, ArrowRight, BriefcaseBusiness, Hammer, House, Layers3 } from "lucide-react";
 
 const projectsQuery = queryOptions({
   queryKey: ["projects"],
@@ -35,13 +34,6 @@ export const Route = createFileRoute("/")({
   loader: ({ context }) => context.queryClient.ensureQueryData(projectsQuery),
   component: HomePage,
 });
-
-function pickImage(p: { cover_url?: string; cover_image: string | null }) {
-  if (p.cover_url && (p.cover_url.startsWith("http") || p.cover_url.startsWith("/"))) return p.cover_url;
-  const r2 = buildR2Url(p.cover_image ?? "");
-  if (r2) return r2;
-  return resolveImage(p.cover_image ?? "");
-}
 
 function HeroSlider({ compact }: { compact: boolean }) {
   const [active, setActive] = useState(0);
@@ -91,7 +83,6 @@ function HeroSlider({ compact }: { compact: boolean }) {
 }
 
 function HomePage() {
-  const { data: projects } = useSuspenseQuery(projectsQuery);
   const [compactBanner, setCompactBanner] = useState(false);
 
   useEffect(() => {
@@ -107,9 +98,6 @@ function HomePage() {
       <main className="flex-1 pt-[180px] sm:pt-[220px]">
         <section className="fixed inset-x-0 top-16 z-50 border-b border-border/60 bg-background transition-[height] duration-300 ease-in-out">
           <div className="container mx-auto px-3 sm:px-4"><HeroSlider compact={compactBanner} /></div>
-        </section>
-        <section className="container mx-auto hidden px-4 py-7 sm:block sm:py-10">
-          {projects.length === 0 ? <p className="py-14 text-center text-muted-foreground">لا توجد مشاريع متاحة حالياً.</p> : <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{projects.map((p) => <Link key={p.id} to="/project/$id" params={{ id: p.id }} className="group overflow-hidden rounded-xl border border-border/60 bg-card shadow-sm transition hover:shadow-lg"><div className="aspect-[4/3] overflow-hidden bg-muted"><img src={pickImage(p)} alt={p.name} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" /></div><div className="space-y-2 p-4"><h2 className="line-clamp-1 text-lg font-bold text-foreground">{p.name}</h2><p className="line-clamp-2 text-sm text-muted-foreground">{p.description}</p><div className="flex flex-wrap gap-3 pt-2 text-xs text-muted-foreground"><span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5" />{p.location}</span><span className="inline-flex items-center gap-1"><Clock className="h-3.5 w-3.5" />{p.duration}</span></div><div className="inline-flex items-center gap-1 pt-3 text-sm font-semibold text-foreground">عرض التفاصيل <ArrowLeft className="h-4 w-4" /></div></div></Link>)}</div>}
         </section>
       </main>
       <SiteFooter />
