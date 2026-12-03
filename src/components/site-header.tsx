@@ -289,7 +289,7 @@ export function SiteHeader({ onMobileMenuChange }: { onMobileMenuChange?: (open:
 
       <div
         aria-hidden={!mobileMenuOpen}
-        className={"absolute inset-x-0 top-full h-[calc(100dvh-4rem)] z-50 lg:hidden " + (mobileMenuOpen ? "pointer-events-auto" : "pointer-events-none")}
+        className={"absolute inset-x-0 top-full h-[calc(100dvh-4rem)] z-50 lg:hidden " + (mobileMenuOpen ? "pointer-events-auto" : "pointer-events-none hidden")}
       >
           <button
             type="button"
