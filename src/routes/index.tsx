@@ -60,7 +60,7 @@ function HeroSlider({ compact }: { compact: boolean }) {
         <>
       <div className="pointer-events-none absolute inset-0 opacity-20 [background-image:linear-gradient(rgba(255,255,255,.3)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.3)_1px,transparent_1px)] [background-size:42px_42px]" />
       <div className="relative z-10 flex h-full items-center justify-between gap-3 sm:gap-8">
-        <div key={active} className="flex min-w-0 flex-1 flex-col items-start justify-center pb-7 animate-in fade-in duration-700 sm:pb-8">
+        <div key={active} className="flex min-w-0 flex-1 flex-col items-start justify-start pb-7 animate-in fade-in duration-700 sm:pb-8">
           <div className="mb-1 inline-flex items-center gap-1.5 text-[11px] font-semibold text-white/80 sm:text-xs"><SlideIcon size={14} /> {slide.eyebrow}</div>
           <h1 className="text-xl font-bold leading-tight tracking-tight sm:text-3xl">{slide.title}</h1>
           <p className="mt-1 max-w-2xl text-xs leading-5 text-white/85 sm:text-sm">{slide.description}</p>
