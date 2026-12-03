@@ -475,7 +475,7 @@ async function getOrCreateVisitorChat(visitorToken: string, visitorName?: string
   const existing = await supportRepo.getChatByVisitorToken(visitorToken);
   if (existing) return existing;
   const created = await supportRepo.createVisitorChat(visitorToken, visitorName);
-  await supportRepo.addSupportMessage(created.id, "bot", "أهلًا بك في دعم العمران! اختر سؤالًا من الأسفل أو اطلب التحدث مع موظف.");
+  await supportRepo.addSupportMessage(created.id, "bot", "أهلًا بك في دعم العمران! اختر سؤالاً من الأسفل أو اطلب التحدث مع موظف.");
   return created;
 }
 
@@ -649,7 +649,10 @@ export const visitorEndSession = createServerFn({ method: "POST" })
   .inputValidator((d: { visitorToken: string }) => z.object({ visitorToken: uuid }).parse(d))
   .handler(async ({ data }) => {
     const chat = await supportRepo.getChatByVisitorToken(data.visitorToken);
-    await supportRepo.deleteVisitorChat(data.visitorToken);
+    if (chat) {
+      // إبقاء المحادثة ورسائلها في قاعدة البيانات للإدارة؛ نقفل الجلسة للزائر فقط.
+      await supportRepo.updateChatStatus(chat.id, "closed");
+    }
     await invalidateChat(data.visitorToken);
     return { ok: true };
   });
