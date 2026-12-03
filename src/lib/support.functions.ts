@@ -530,6 +530,18 @@ export const visitorSendMessage = createServerFn({ method: "POST" })
     const chat = await getOrCreateVisitorChat(data.visitorToken);
     await supportRepo.addSupportMessage(chat.id, "visitor", data.body);
 
+    if (chat.status === "escalated") {
+      if (wantsHuman(data.body)) {
+        if (!(await recentAlertExists(chat.id, PRIORITY_ALERT_MARKER))) {
+          await sendWaitingAlert(chat.id, chat.visitor_name, true);
+          await supportRepo.addSupportMessage(chat.id, "system", PRIORITY_ALERT_MARKER);
+        }
+        await supportRepo.addSupportMessage(chat.id, "bot", "تم إرسال تنبيه أولوية للإدارة. سيتم الرد عليك في أقرب وقت 🙏");
+      }
+      await invalidateChat(data.visitorToken);
+      return { ok: true };
+    }
+
     const settings = await getBotSettingsRow();
     const botQa = await import("./bot-qa.repo");
     let triggerEscalate = wantsHuman(data.body);
