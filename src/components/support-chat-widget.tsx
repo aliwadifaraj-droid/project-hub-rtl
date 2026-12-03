@@ -596,7 +596,7 @@ export function SupportChatWidget() {
               );
             })}
 
-            {isWaitingForReply && (
+            {isWaitingForReply && status !== "escalated" && (
               <div className="flex justify-start">
                 <div className="flex items-center gap-1 rounded-2xl border border-border bg-background px-3 py-2.5 shadow-sm">
                   {[0, 150, 300].map((delay) => (
