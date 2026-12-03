@@ -80,15 +80,6 @@ export async function updateChatStatus(chatId: string, status: string): Promise<
   await db.execute(`UPDATE support_chats SET status = ?, updated_at = ? WHERE id = ?`, [status, now, chatId]);
 }
 
-export async function deleteVisitorChat(visitorToken: string): Promise<void> {
-  const c = await getChatByVisitorToken(visitorToken);
-  if (!c) return;
-  await db.batch([
-    { sql: `DELETE FROM support_messages WHERE chat_id = ?`, args: [c.id] },
-    { sql: `DELETE FROM support_chats WHERE id = ?`, args: [c.id] },
-  ]);
-}
-
 export async function listSupportChats(): Promise<SupportChatRow[]> {
   const r = await db.execute(`SELECT * FROM support_chats ORDER BY COALESCE(updated_at, created_at) DESC LIMIT 200`);
   return rowsToObjects(r).map(chat);
