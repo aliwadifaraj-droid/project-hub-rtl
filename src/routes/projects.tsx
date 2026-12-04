@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, useEffect } from "react";
@@ -115,6 +115,13 @@ function ProjectsPage() {
                   <p className="mt-1 text-xs text-muted-foreground">{p.location} • {p.duration}</p>
                   <div className="mt-3 flex flex-wrap gap-2">
                     <ShareLinkButton id={p.id} />
+                    <Link
+                      to="/project/$id"
+                      params={{ id: p.id }}
+                      className="inline-flex flex-1 items-center justify-center gap-1 rounded-md border border-border px-3 py-1.5 text-xs hover:bg-secondary"
+                    >
+                      عرض التفاصيل
+                    </Link>
                     {isAdmin ? (
                       <>
                         <button onClick={() => setEditing(p)} className="inline-flex items-center justify-center gap-1 rounded-md border border-border px-3 py-1.5 text-xs hover:bg-secondary">
