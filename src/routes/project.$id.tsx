@@ -200,6 +200,7 @@ function ProjectDetail() {
               </p>
               <Link
                 to="/client-login"
+                search={{ account: "client" }}
                 className="mt-6 inline-flex items-center justify-center gap-2 rounded-lg bg-[image:var(--gradient-accent)] px-8 py-3.5 text-base font-bold text-accent-foreground transition hover:opacity-90"
               >
                 تقديم عرض السعر
