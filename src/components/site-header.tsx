@@ -145,7 +145,7 @@ export function SiteHeader({ onMobileMenuChange }: { onMobileMenuChange?: (open:
                 </Link>
                 <Link
                   to="/ads"
-                  className="inline-flex items-center gap-1 rounded-md px-2 py-2 text-sm font-medium text-muted-foreground transition hover:text-foreground data-[status=active]:text-foreground"
+                  className="inline-flex items-center gap-1 rounded-md px-2 py-2 text-sm font-medium text-muted-foreground transition hover:text-foreground data-[status=active]:text-foreground data-[status=active]:text-foreground"
                 >
                   <Megaphone className="h-4 w-4" /> الإعلانات
                 </Link>
@@ -174,14 +174,6 @@ export function SiteHeader({ onMobileMenuChange }: { onMobileMenuChange?: (open:
             >
               <Briefcase className="h-4 w-4" /> بوابة العملاء
             </Link>
-            {!onClientPortal && (
-              <Link
-                to="/contact"
-                className="rounded-md bg-foreground px-3 py-2 text-sm font-semibold text-background transition hover:bg-foreground/90"
-              >
-                تواصل بنا
-              </Link>
-            )}
 
             {signedIn && isAdmin && (
               <Link
@@ -269,11 +261,11 @@ export function SiteHeader({ onMobileMenuChange }: { onMobileMenuChange?: (open:
 
         <div className="flex shrink-0 items-center gap-2">
           <Link
-            to="/client-login"
+            to="/contact"
             onClick={closeMobileMenu}
             className="rounded-md bg-foreground px-3 py-2 text-sm font-semibold text-background transition hover:bg-foreground/90"
           >
-            دخول
+            تواصل بنا
           </Link>
           <button
             type="button"
@@ -336,14 +328,6 @@ export function SiteHeader({ onMobileMenuChange }: { onMobileMenuChange?: (open:
               >
                 <Briefcase className="h-4 w-4" /> بوابة العملاء
               </Link>
-
-                <Link
-                  to="/contact"
-                  onClick={closeMobileMenu}
-                  className="rounded-md px-3 py-3 text-sm font-medium text-foreground transition hover:bg-secondary"
-                >
-                  تواصل بنا
-                </Link>
 
             </nav>
           </aside>
