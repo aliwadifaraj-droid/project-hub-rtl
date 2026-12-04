@@ -145,7 +145,7 @@ export function SiteHeader({ onMobileMenuChange }: { onMobileMenuChange?: (open:
                 </Link>
                 <Link
                   to="/ads"
-                  className="inline-flex items-center gap-1 rounded-md px-2 py-2 text-sm font-medium text-muted-foreground transition hover:text-foreground data-[status=active]:text-foreground data-[status=active]:text-foreground"
+                  className="inline-flex items-center gap-1 rounded-md px-2 py-2 text-sm font-medium text-muted-foreground transition hover:text-foreground data-[status=active]:text-foreground"
                 >
                   <Megaphone className="h-4 w-4" /> الإعلانات
                 </Link>
