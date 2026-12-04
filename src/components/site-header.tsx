@@ -1,5 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Bell, MessagesSquare, Briefcase, Menu, X } from "lucide-react";
+import { ClipboardList, Bell, MessagesSquare, Briefcase, Menu, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -146,6 +146,14 @@ export function SiteHeader({ onMobileMenuChange }: { onMobileMenuChange?: (open:
           </div>
 
           <div className="flex items-center gap-1 sm:gap-2">
+            {!hideClientLinks && !onClientPortal && !isStandalone && (
+              <Link
+                to="/my-requests"
+                className="inline-flex items-center gap-1 rounded-md px-2 py-2 text-sm font-medium text-muted-foreground transition hover:text-foreground data-[status=active]:text-foreground"
+              >
+                <ClipboardList className="h-4 w-4" /> طلباتي
+              </Link>
+            )}
             <Link
               to="/client-portal"
               className="inline-flex items-center gap-1 rounded-md px-2 py-2 text-sm font-medium text-muted-foreground transition hover:text-foreground data-[status=active]:text-foreground"
@@ -283,6 +291,13 @@ export function SiteHeader({ onMobileMenuChange }: { onMobileMenuChange?: (open:
                     className="inline-flex items-center gap-2 rounded-md px-3 py-3 text-sm font-bold text-foreground transition hover:bg-secondary"
                   >
                     من نحن
+                  </Link>
+                  <Link
+                    to="/my-requests"
+                    onClick={closeMobileMenu}
+                    className="inline-flex items-center gap-2 rounded-md px-3 py-3 text-sm font-medium text-foreground transition hover:bg-secondary"
+                  >
+                    <ClipboardList className="h-4 w-4" /> طلباتي
                   </Link>
               </>
               <Link
