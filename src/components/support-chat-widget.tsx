@@ -623,7 +623,7 @@ export function SupportChatWidget() {
 
             {offerStep === "form" && (
               <div className="space-y-2 rounded-xl border border-border bg-background p-3">
-                <div className="text-[11px] font-semibold text-muted-foreground">بيانات عرض السعر:</div>
+                <div className="mb-1 text-[11px] font-semibold text-muted-foreground">بيانات عرض السعر:</div>
                 {([
                   ["projectName", "اسم المشروع"],
                   ["companyName", "اسم الشركة"],
@@ -695,7 +695,7 @@ export function SupportChatWidget() {
 
             {vipStep === "form" && (
               <div className="space-y-2 rounded-xl border border-border bg-background p-3">
-                <div className="text-[11px] font-semibold text-muted-foreground">بيانات الاشتراك:</div>
+                <div className="mb-1 text-[11px] font-semibold text-muted-foreground">بيانات الاشتراك:</div>
                 <input
                   value={vipForm.name}
                   onChange={(e) => setVipForm((f) => ({ ...f, name: e.target.value }))}
@@ -902,7 +902,7 @@ export function SupportChatWidget() {
 
           {canShowQuickQuestions && (
             <div className="border-t border-border bg-background/60 p-2">
-              <div className="mb-1 text-[11px] font-semibold text-muted-foreground">اختر سؤالًا:</div>
+              <div className="mb-1 text-[11px] font-semibold text-muted-foreground">اختر سؤالاً:</div>
               <div className="flex flex-wrap gap-1.5">
                 {qaList.map((q) => (
                   <button

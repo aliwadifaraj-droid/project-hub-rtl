@@ -27,19 +27,19 @@ async function ensureOwnerTables(): Promise<void> {
     { sql: `CREATE TABLE IF NOT EXISTS project_owner_profiles (id TEXT PRIMARY KEY, owner_id TEXT NOT NULL UNIQUE, company_name TEXT NOT NULL DEFAULT '', phone TEXT NOT NULL DEFAULT '', city TEXT NOT NULL DEFAULT '', bio TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL DEFAULT (datetime('now')))` , args: [] },
     { sql: `CREATE TABLE IF NOT EXISTS project_owner_sessions (id TEXT PRIMARY KEY, owner_id TEXT NOT NULL UNIQUE, created_at TEXT NOT NULL DEFAULT (datetime('now')), last_login_at TEXT NOT NULL DEFAULT (datetime('now')), revoked_at TEXT)` , args: [] },
   ]);
-  await db.execute(`ALTER TABLE project_owners ADD COLUMN approval_status TEXT NOT NULL DEFAULT 'approved'`).catch(() => {});
+  await db.execute(`ALTER TABLE project_owners ADD COLUMN approval_status TEXT NOT NULL DEFAULT 'pending'`).catch(() => {});
 }
 
 async function findOwnerByEmail(email: string): Promise<OwnerRow | null> {
   const result = await db.execute("SELECT id,email,password_hash,approval_status FROM project_owners WHERE lower(email) = lower(?) LIMIT 1", [email]);
   const row = rowsToObjects<OwnerRow>(result)[0];
-  return row ? { id: String(row.id), email: String(row.email), password_hash: String(row.password_hash), approval_status: String(row.approval_status ?? 'approved') } : null;
+  return row ? { id: String(row.id), email: String(row.email), password_hash: String(row.password_hash), approval_status: String(row.approval_status ?? 'pending') } : null;
 }
 
 async function findOwnerById(id: string): Promise<OwnerRow | null> {
   const result = await db.execute("SELECT id,email,password_hash,approval_status FROM project_owners WHERE id = ? LIMIT 1", [id]);
   const row = rowsToObjects<OwnerRow>(result)[0];
-  return row ? { id: String(row.id), email: String(row.email), password_hash: String(row.password_hash), approval_status: String(row.approval_status ?? 'approved') } : null;
+  return row ? { id: String(row.id), email: String(row.email), password_hash: String(row.password_hash), approval_status: String(row.approval_status ?? 'pending') } : null;
 }
 
 async function activateOwnerSession(ownerId: string): Promise<void> {

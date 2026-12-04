@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
+import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { listProjects } from "@/lib/admin.functions";
-import { resolveImage, buildR2Url } from "@/data/projects";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
+import { buildR2Url, resolveImage } from "@/data/projects";
 import { ArrowLeft, ArrowRight, BriefcaseBusiness, Clock, Hammer, House, Layers3, MapPin } from "lucide-react";
 
 const projectsQuery = queryOptions({
@@ -36,13 +36,6 @@ export const Route = createFileRoute("/")({
   component: HomePage,
 });
 
-function pickImage(p: { cover_url?: string; cover_image: string | null }) {
-  if (p.cover_url && (p.cover_url.startsWith("http") || p.cover_url.startsWith("/"))) return p.cover_url;
-  const r2 = buildR2Url(p.cover_image ?? "");
-  if (r2) return r2;
-  return resolveImage(p.cover_image ?? "");
-}
-
 function HeroSlider({ compact }: { compact: boolean }) {
   const [active, setActive] = useState(0);
   const slide = slides[active];
@@ -67,8 +60,8 @@ function HeroSlider({ compact }: { compact: boolean }) {
       ) : (
         <>
       <div className="pointer-events-none absolute inset-0 opacity-20 [background-image:linear-gradient(rgba(255,255,255,.3)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.3)_1px,transparent_1px)] [background-size:42px_42px]" />
-      <div className="relative z-10 flex h-full items-center justify-between gap-3 pb-7 sm:gap-8 sm:pb-8">
-        <div key={active} className="max-w-3xl animate-in fade-in duration-700">
+      <div className="relative z-10 flex h-full items-center justify-between gap-3 sm:gap-8">
+        <div key={active} className="flex min-w-0 flex-1 flex-col items-start justify-start pb-7 animate-in fade-in duration-700 sm:pb-8">
           <div className="mb-1 inline-flex items-center gap-1.5 text-[11px] font-semibold text-white/80 sm:text-xs"><SlideIcon size={14} /> {slide.eyebrow}</div>
           <h1 className="text-xl font-bold leading-tight tracking-tight sm:text-3xl">{slide.title}</h1>
           <p className="mt-1 max-w-2xl text-xs leading-5 text-white/85 sm:text-sm">{slide.description}</p>
@@ -90,9 +83,80 @@ function HeroSlider({ compact }: { compact: boolean }) {
   );
 }
 
-function HomePage() {
+function RecentProjectsAd() {
   const { data: projects } = useSuspenseQuery(projectsQuery);
+  const availableProjects = projects
+    .filter((project) => project.status !== "delivered" && project.status !== "cancelled")
+    .slice(0, 3);
+  const [active, setActive] = useState(0);
+
+  useEffect(() => {
+    setActive((current) => Math.min(current, Math.max(availableProjects.length - 1, 0)));
+  }, [availableProjects.length]);
+
+  useEffect(() => {
+    if (availableProjects.length < 2) return;
+    const timer = window.setInterval(() => {
+      setActive((current) => (current + 1) % availableProjects.length);
+    }, 5000);
+    return () => window.clearInterval(timer);
+  }, [availableProjects.length]);
+
+  if (availableProjects.length === 0) return null;
+
+  const project = availableProjects[active];
+  const image = project.cover_url || buildR2Url(project.cover_image) || resolveImage(project.cover_image ?? "");
+
+  return (
+    <section className="container mx-auto px-3 pb-10 sm:px-4" aria-label="أحدث المشاريع">
+      <div className="relative overflow-hidden rounded-2xl border border-border bg-card shadow-[var(--shadow-card)]">
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-accent/10 via-transparent to-primary/10" />
+        <div key={project.id} className="relative grid min-h-[250px] animate-in fade-in slide-in-from-left-2 duration-500 md:grid-cols-[1.1fr_0.9fr]">
+          <div className="order-2 flex flex-col justify-center p-6 sm:p-8 md:order-1">
+            <span className="w-fit rounded-full bg-accent/10 px-3 py-1 text-xs font-bold text-accent">مشروع جديد</span>
+            <h2 className="mt-3 text-2xl font-extrabold tracking-tight sm:text-3xl">{project.name}</h2>
+            <p className="mt-3 line-clamp-2 max-w-2xl text-sm leading-7 text-muted-foreground">
+              {project.description || "استكشف تفاصيل المشروع وابدأ تقديم عرضك مباشرة."}
+            </p>
+            <div className="mt-4 flex flex-wrap gap-3 text-xs text-muted-foreground">
+              {project.location ? <span className="inline-flex items-center gap-1.5"><MapPin className="h-4 w-4 text-accent" /> {project.location}</span> : null}
+              {project.duration ? <span className="inline-flex items-center gap-1.5"><Clock className="h-4 w-4 text-accent" /> {project.duration}</span> : null}
+            </div>
+            <Link
+              to="/project/$id"
+              params={{ id: project.id }}
+              className="mt-6 inline-flex w-fit items-center gap-2 rounded-lg bg-foreground px-4 py-2.5 text-sm font-bold text-background transition hover:-translate-y-0.5 hover:bg-foreground/90"
+            >
+              عرض التفاصيل <ArrowLeft className="h-4 w-4" />
+            </Link>
+          </div>
+          <div className="order-1 min-h-[180px] overflow-hidden bg-secondary md:order-2 md:min-h-full">
+            <img src={image} alt={project.name} className="h-full w-full object-cover transition-transform duration-700 hover:scale-105" />
+          </div>
+        </div>
+        {availableProjects.length > 1 ? (
+          <div className="absolute bottom-3 left-0 right-0 z-10 flex justify-center gap-1.5" role="tablist" aria-label="أحدث المشاريع">
+            {availableProjects.map((item, index) => (
+              <button
+                key={item.id}
+                type="button"
+                role="tab"
+                aria-selected={index === active}
+                aria-label={`المشروع ${index + 1}`}
+                onClick={() => setActive(index)}
+                className={`h-1.5 rounded-full transition-all ${index === active ? "w-8 bg-accent" : "w-1.5 bg-border"}`}
+              />
+            ))}
+          </div>
+        ) : null}
+      </div>
+    </section>
+  );
+}
+
+function HomePage() {
   const [compactBanner, setCompactBanner] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     const handleScroll = () => setCompactBanner(window.scrollY > 100);
@@ -103,14 +167,15 @@ function HomePage() {
 
   return (
     <div className="min-h-screen flex flex-col bg-background" dir="rtl">
-      <SiteHeader />
+      <SiteHeader onMobileMenuChange={setMobileMenuOpen} />
       <main className="flex-1 pt-[180px] sm:pt-[220px]">
-        <section className="fixed inset-x-0 top-16 z-50 border-b border-border/60 bg-background transition-[height] duration-300 ease-in-out">
+        <section
+          aria-hidden={mobileMenuOpen}
+          className={"fixed inset-x-0 top-16 z-50 border-b border-border/60 bg-background transition-[height] duration-300 ease-in-out " + (mobileMenuOpen ? "hidden lg:block" : "")}
+        >
           <div className="container mx-auto px-3 sm:px-4"><HeroSlider compact={compactBanner} /></div>
         </section>
-        <section className="container mx-auto px-4 py-7 sm:py-10">
-          {projects.length === 0 ? <p className="py-14 text-center text-muted-foreground">لا توجد مشاريع متاحة حالياً.</p> : <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{projects.map((p) => <Link key={p.id} to="/project/$id" params={{ id: p.id }} className="group overflow-hidden rounded-xl border border-border/60 bg-card shadow-sm transition hover:shadow-lg"><div className="aspect-[4/3] overflow-hidden bg-muted"><img src={pickImage(p)} alt={p.name} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" /></div><div className="space-y-2 p-4"><h2 className="line-clamp-1 text-lg font-bold text-foreground">{p.name}</h2><p className="line-clamp-2 text-sm text-muted-foreground">{p.description}</p><div className="flex flex-wrap gap-3 pt-2 text-xs text-muted-foreground"><span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5" />{p.location}</span><span className="inline-flex items-center gap-1"><Clock className="h-3.5 w-3.5" />{p.duration}</span></div><div className="inline-flex items-center gap-1 pt-3 text-sm font-semibold text-foreground">عرض التفاصيل <ArrowLeft className="h-4 w-4" /></div></div></Link>)}</div>}
-        </section>
+        <RecentProjectsAd />
       </main>
       <SiteFooter />
     </div>
