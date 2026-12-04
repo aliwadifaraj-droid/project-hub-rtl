@@ -1,5 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { ClipboardList, Megaphone, Bell, MessagesSquare, Briefcase, Menu, X } from "lucide-react";
+import { Bell, MessagesSquare, Briefcase, Menu, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -136,38 +136,16 @@ export function SiteHeader({ onMobileMenuChange }: { onMobileMenuChange?: (open:
         <nav className={"hidden min-w-0 flex-1 items-center justify-between gap-4 " + (mobileMenuOpen ? "lg:flex" : "")}>
           <div className="flex items-center gap-1 sm:gap-2">
             {!hideClientLinks && !onClientPortal && !isStandalone && (
-              <>
-                <Link
-                  to="/projects"
-                  className="rounded-md px-2 py-2 text-sm font-medium text-muted-foreground transition hover:text-foreground data-[status=active]:text-foreground"
-                >
-                  المشاريع
-                </Link>
-                <Link
-                  to="/ads"
-                  className="inline-flex items-center gap-1 rounded-md px-2 py-2 text-sm font-medium text-muted-foreground transition hover:text-foreground data-[status=active]:text-foreground"
-                >
-                  <Megaphone className="h-4 w-4" /> الإعلانات
-                </Link>
-                <Link
-                  to="/about"
-                  className="inline-flex items-center gap-1 rounded-md bg-[image:var(--gradient-accent)] px-2 py-2 text-sm font-bold text-accent-foreground shadow-sm transition hover:opacity-90 data-[status=active]:opacity-100"
-                >
-                  من نحن
-                </Link>
-              </>
+              <Link
+                to="/projects"
+                className="rounded-md px-2 py-2 text-sm font-medium text-muted-foreground transition hover:text-foreground data-[status=active]:text-foreground"
+              >
+                المشاريع
+              </Link>
             )}
           </div>
 
           <div className="flex items-center gap-1 sm:gap-2">
-            {!hideClientLinks && !onClientPortal && !isStandalone && (
-              <Link
-                to="/my-requests"
-                className="inline-flex items-center gap-1 rounded-md px-2 py-2 text-sm font-medium text-muted-foreground transition hover:text-foreground data-[status=active]:text-foreground"
-              >
-                <ClipboardList className="h-4 w-4" /> طلباتي
-              </Link>
-            )}
             <Link
               to="/client-portal"
               className="inline-flex items-center gap-1 rounded-md px-2 py-2 text-sm font-medium text-muted-foreground transition hover:text-foreground data-[status=active]:text-foreground"
@@ -300,25 +278,11 @@ export function SiteHeader({ onMobileMenuChange }: { onMobileMenuChange?: (open:
                     المشاريع
                   </Link>
                   <Link
-                    to="/ads"
-                    onClick={closeMobileMenu}
-                    className="inline-flex items-center gap-2 rounded-md px-3 py-3 text-sm font-medium text-foreground transition hover:bg-secondary"
-                  >
-                    <Megaphone className="h-4 w-4" /> الإعلانات
-                  </Link>
-                  <Link
                     to="/about"
                     onClick={closeMobileMenu}
                     className="inline-flex items-center gap-2 rounded-md px-3 py-3 text-sm font-bold text-foreground transition hover:bg-secondary"
                   >
                     من نحن
-                  </Link>
-                  <Link
-                    to="/my-requests"
-                    onClick={closeMobileMenu}
-                    className="inline-flex items-center gap-2 rounded-md px-3 py-3 text-sm font-medium text-foreground transition hover:bg-secondary"
-                  >
-                    <ClipboardList className="h-4 w-4" /> طلباتي
                   </Link>
               </>
               <Link
