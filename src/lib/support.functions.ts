@@ -475,7 +475,7 @@ async function getOrCreateVisitorChat(visitorToken: string, visitorName?: string
   const existing = await supportRepo.getChatByVisitorToken(visitorToken);
   if (existing) return existing;
   const created = await supportRepo.createVisitorChat(visitorToken, visitorName);
-  await supportRepo.addSupportMessage(created.id, "bot", "أهلًا بك في دعم العمران! اختر سؤالاً من الأسفل أو اطلب التحدث مع موظف.");
+  await supportRepo.addSupportMessage(created.id, "bot", "أهلا بك في العمران تفظل كيف أقدر اخدمك؟.");
   return created;
 }
 
