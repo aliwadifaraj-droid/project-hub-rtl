@@ -42,7 +42,7 @@ function HeroSlider({ compact }: { compact: boolean }) {
   const SlideIcon = slide.icon;
 
   useEffect(() => {
-    const timer = window.setInterval(() => setActive((current) => (current + 1) % slides.length), 10000);
+    const timer = window.setInterval(() => setActive((current) => (current + 1) % slides.length), 5000);
     return () => window.clearInterval(timer);
   }, []);
 
