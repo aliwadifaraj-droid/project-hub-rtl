@@ -9,6 +9,7 @@ import * as offersRepo from "./offers.repo";
 import * as otpRepo from "./otp.repo";
 import type { OtpRow } from "./otp.repo";
 import { sendResendEmail } from "./resend-send.server";
+import { getMaintenance } from "./maintenance.functions";
 import {
   ALERT_MARKER,
   PRIORITY_ALERT_MARKER,
@@ -527,6 +528,7 @@ export const visitorSendMessage = createServerFn({ method: "POST" })
     z.object({ visitorToken: uuid, body: z.string().trim().min(1).max(2000), qaId: z.preprocess((v) => (v == null || v === "" ? null : String(v)), z.string().nullable()).optional() }).parse(d))
   .handler(async ({ data }) => {
     await invalidateChat(data.visitorToken);
+    const maintenance = await getMaintenance();
     const chat = await getOrCreateVisitorChat(data.visitorToken);
     await supportRepo.addSupportMessage(chat.id, "visitor", data.body);
 
@@ -630,6 +632,10 @@ export const visitorSendMessage = createServerFn({ method: "POST" })
       ? "عذرًا، لا أملك إجابة على هذا السؤال حالياً. الموظف سيرد عليك قريباً أو يمكنك كتابة \"موظف\" لإرسال تنبيه أولوية."
       : "عذرًا، لا أملك إجابة على هذا السؤال. يمكنك كتابة \"موظف\" للتحدث مع الدعم.";
     answer = finalAnswer || settings?.fallback_message?.trim() || fallback;
+    if (maintenance.enabled) {
+      const until = maintenance.endAt ? `\nالعودة المتوقعة: ${new Date(maintenance.endAt).toLocaleString("ar")}` : "";
+      answer = `🔧 تنبيه: المنصة حالياً في وضع صيانة مؤقتة.${until}\n\n` + answer;
+    }
     await supportRepo.addSupportMessage(chat.id, "bot", answer);
     await invalidateChat(data.visitorToken);
     return { ok: true };
