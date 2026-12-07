@@ -58,12 +58,15 @@ export async function createVisitorChat(visitorToken: string, visitorName?: stri
 }
 
 export async function addSupportMessage(chatId: string, sender: string, body: string): Promise<void> {
-  if (sender === "bot") {
+  if (sender === "bot" || sender === "system") {
     const maintenance = await getMaintenance();
     if (maintenance.enabled) {
-      const settings = await getBotSettingsRow();
-      const offHoursMessage = settings?.off_hours_message?.trim() || "نحن خارج ساعات العمل حالياً. سنرد عليك في أقرب وقت.";
-      if (body === offHoursMessage) return;
+      if (sender === "system" && body === "__ESCALATION_START__") return;
+      if (sender === "bot") {
+        const settings = await getBotSettingsRow();
+        const offHoursMessage = settings?.off_hours_message?.trim() || "نحن خارج ساعات العمل حالياً. سنرد عليك في أقرب وقت.";
+        if (body === offHoursMessage || body === "تم تحويل محادثتك لموظف الدعم الفني. سيتم الرد عليك في اقرب وقت") return;
+      }
     }
   }
   const now = new Date().toISOString();
@@ -86,6 +89,11 @@ export async function botAlreadyAsked(chatId: string, body: string): Promise<boo
 }
 
 export async function updateChatStatus(chatId: string, status: string): Promise<void> {
+  if (status === "escalated" && (await getMaintenance()).enabled) {
+    const last = await db.execute(`SELECT sender FROM support_messages WHERE chat_id = ? ORDER BY created_at DESC LIMIT 1`, [chatId]);
+    const lastSender = rowsToObjects<{ sender: string }>(last)[0]?.sender;
+    if (lastSender !== "admin") return;
+  }
   const now = new Date().toISOString();
   await db.execute(`UPDATE support_chats SET status = ?, updated_at = ? WHERE id = ?`, [status, now, chatId]);
 }
