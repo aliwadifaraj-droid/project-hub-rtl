@@ -72,7 +72,7 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
           </button>
           <a
             href="/"
-            className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
+            className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm text-foreground transition-colors hover:bg-accent"
           >
             Go home
           </a>
@@ -179,8 +179,7 @@ function PublicSupportWidget() {
     path.startsWith("/auth") ||
     path.startsWith("/reset-password") ||
     path.startsWith("/lovable/") ||
-    path.startsWith("/email/") ||
-    path === "/maintenance"
+    path.startsWith("/email/")
   ) return null;
   if (hideChat?.enabled) return null;
   return <SupportChatWidget />;
