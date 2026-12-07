@@ -1,4 +1,5 @@
 import { db, rowsToObjects } from "./db";
+import { getMaintenance } from "./maintenance.functions";
 
 // Auto-migration: adds the groq_model column on first run (no-op if it exists).
 db.execute(`ALTER TABLE bot_settings ADD COLUMN groq_model TEXT NOT NULL DEFAULT 'qwen/qwen3.8-27b'`)
@@ -59,7 +60,10 @@ function decode(row: any): BotSettingsRow {
 export async function getBotSettingsRow(): Promise<BotSettingsRow | null> {
   const r = await db.execute(`SELECT * FROM bot_settings ORDER BY created_at ASC LIMIT 1`);
   const row = rowsToObjects(r)[0];
-  return row ? decode(row) : null;
+  if (!row) return null;
+  const settings = decode(row);
+  const maintenance = await getMaintenance();
+  return maintenance.enabled ? { ...settings, allow_escalation: false } : settings;
 }
 
 export async function upsertBotSettings(patch: Partial<{
