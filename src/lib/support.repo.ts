@@ -1,4 +1,6 @@
 import { db, rowsToObjects } from "./db";
+import { getMaintenance } from "./maintenance.functions";
+import { getBotSettingsRow } from "./bot-settings.repo";
 
 export type SupportChatRow = {
   id: string;
@@ -56,6 +58,14 @@ export async function createVisitorChat(visitorToken: string, visitorName?: stri
 }
 
 export async function addSupportMessage(chatId: string, sender: string, body: string): Promise<void> {
+  if (sender === "bot") {
+    const maintenance = await getMaintenance();
+    if (maintenance.enabled) {
+      const settings = await getBotSettingsRow();
+      const offHoursMessage = settings?.off_hours_message?.trim() || "نحن خارج ساعات العمل حالياً. سنرد عليك في أقرب وقت.";
+      if (body === offHoursMessage) return;
+    }
+  }
   const now = new Date().toISOString();
   await db.batch([
     { sql: `INSERT INTO support_messages (id, chat_id, sender, body, created_at) VALUES (?, ?, ?, ?, ?)`, args: [crypto.randomUUID(), chatId, sender, body, now] },
