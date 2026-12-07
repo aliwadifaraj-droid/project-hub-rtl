@@ -76,6 +76,16 @@ function normalizeAr(s: string): string {
     .trim();
 }
 
+function asksAboutMaintenance(text: string): boolean {
+  const normalized = normalizeAr(text);
+  return normalized.includes("صيانه") && ["متي", "تنتهي", "تخلص", "ترجع", "يفتح"].some((word) => normalized.includes(word));
+}
+
+function maintenanceNotice(endAt: string | null): string {
+  const until = endAt ? `\nالعودة المتوقعة: ${new Date(endAt).toLocaleString("ar")}` : "";
+  return `🔧 تنبيه: المنصة حالياً في وضع صيانة مؤقتة.${until}`;
+}
+
 function tokens(s: string): string[] {
   return normalizeAr(s).split(" ").filter((w) => w && !STOP_WORDS.has(w));
 }
@@ -532,8 +542,15 @@ export const visitorSendMessage = createServerFn({ method: "POST" })
     const chat = await getOrCreateVisitorChat(data.visitorToken);
     await supportRepo.addSupportMessage(chat.id, "visitor", data.body);
 
+    if (maintenance.enabled && asksAboutMaintenance(data.body)) {
+      await supportRepo.addSupportMessage(chat.id, "bot", maintenanceNotice(maintenance.endAt));
+      await invalidateChat(data.visitorToken);
+      return { ok: true };
+    }
+
     if (chat.status === "escalated") {
       if (wantsHuman(data.body)) {
+        if (maintenance.enabled) await supportRepo.addSupportMessage(chat.id, "bot", maintenanceNotice(maintenance.endAt));
         if (!(await recentAlertExists(chat.id, PRIORITY_ALERT_MARKER))) {
           await sendWaitingAlert(chat.id, chat.visitor_name, true);
           await supportRepo.addSupportMessage(chat.id, "system", PRIORITY_ALERT_MARKER);
@@ -559,6 +576,7 @@ export const visitorSendMessage = createServerFn({ method: "POST" })
     }
 
     if (triggerEscalate) {
+      if (maintenance.enabled) await supportRepo.addSupportMessage(chat.id, "bot", maintenanceNotice(maintenance.endAt));
       if (chat.status === "escalated") {
         if (!(await recentAlertExists(chat.id, PRIORITY_ALERT_MARKER))) {
           await sendWaitingAlert(chat.id, chat.visitor_name, true);
@@ -632,10 +650,6 @@ export const visitorSendMessage = createServerFn({ method: "POST" })
       ? "عذرًا، لا أملك إجابة على هذا السؤال حالياً. الموظف سيرد عليك قريباً أو يمكنك كتابة \"موظف\" لإرسال تنبيه أولوية."
       : "عذرًا، لا أملك إجابة على هذا السؤال. يمكنك كتابة \"موظف\" للتحدث مع الدعم.";
     answer = finalAnswer || settings?.fallback_message?.trim() || fallback;
-    if (maintenance.enabled) {
-      const until = maintenance.endAt ? `\nالعودة المتوقعة: ${new Date(maintenance.endAt).toLocaleString("ar")}` : "";
-      answer = `🔧 تنبيه: المنصة حالياً في وضع صيانة مؤقتة.${until}\n\n` + answer;
-    }
     await supportRepo.addSupportMessage(chat.id, "bot", answer);
     await invalidateChat(data.visitorToken);
     return { ok: true };
@@ -646,6 +660,8 @@ export const visitorEscalate = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const chat = await supportRepo.getChatByVisitorToken(data.visitorToken);
     if (!chat) throw new Error("جلسة الشات غير موجودة");
+    const maintenance = await getMaintenance();
+    if (maintenance.enabled) await supportRepo.addSupportMessage(chat.id, "bot", maintenanceNotice(maintenance.endAt));
     const res = await escalateOrOffHours(chat.id);
     await invalidateChat(data.visitorToken);
     return { ok: true, ...res };
