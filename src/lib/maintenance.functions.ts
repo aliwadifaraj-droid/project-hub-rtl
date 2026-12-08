@@ -8,6 +8,22 @@ type MaintenanceValue = {
   exemptEmails?: string[];
 };
 
+function formatRiyadhDateTime(iso: string | null): string | null {
+  if (!iso) return null;
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return null;
+  return date.toLocaleString("sv-SE", {
+    timeZone: "Asia/Riyadh",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  }).replace(" ", "T");
+}
+
 export const getMaintenance = createServerFn({ method: "GET" }).handler(async () => {
   const key = "maintenance_mode";
   const result = await db.execute("SELECT value FROM site_settings WHERE key = ? LIMIT 1", [key]);
@@ -37,7 +53,7 @@ export const getMaintenance = createServerFn({ method: "GET" }).handler(async ()
     }
   }
 
-  return { enabled, endAt, exemptEmails };
+  return { enabled, endAt: formatRiyadhDateTime(endAt), exemptEmails };
 });
 
 
