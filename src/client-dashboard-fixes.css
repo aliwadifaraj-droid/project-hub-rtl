@@ -8,6 +8,13 @@
   right: auto !important;
 }
 
+#root .min-h-screen.flex.flex-col > .flex-1.w-full > .mb-6.rounded-2xl > button[aria-label*="الإشعارات"] {
+  inset-inline-end: auto !important;
+  inset-inline-start: auto !important;
+  left: 1.5rem !important;
+  right: auto !important;
+}
+
 #root .min-h-screen.flex.flex-col > .flex-1.w-full > .mb-6.rounded-2xl h1::before {
   display: block !important;
   margin-bottom: 0.25rem;
@@ -49,5 +56,9 @@
 @media (max-width: 640px) {
   #root .min-h-screen.flex.flex-col > .flex-1.w-full > .mb-6.grid.grid-cols-2 {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  #root .min-h-screen.flex.flex-col > .flex-1.w-full > .mb-6.rounded-2xl > button[aria-label*="الإشعارات"] {
+    left: 1rem !important;
   }
 }
