@@ -53,12 +53,23 @@
   display: none !important;
 }
 
+body button[aria-label="تفعيل الإشعارات"],
+body button[aria-label="الإشعارات مفعّلة"] {
+  position: absolute !important;
+  inset: 1rem auto auto 1.5rem !important;
+  inset-inline: auto !important;
+  top: 1rem !important;
+  left: 1.5rem !important;
+  right: auto !important;
+}
+
 @media (max-width: 640px) {
   #root .min-h-screen.flex.flex-col > .flex-1.w-full > .mb-6.grid.grid-cols-2 {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   }
 
-  #root .min-h-screen.flex.flex-col > .flex-1.w-full > .mb-6.rounded-2xl > button[aria-label*="الإشعارات"] {
+  body button[aria-label="تفعيل الإشعارات"],
+  body button[aria-label="الإشعارات مفعّلة"] {
     left: 1rem !important;
   }
 }
