@@ -483,6 +483,16 @@
   color: #34271b !important;
 }
 
+.min-h-screen.flex.flex-col > .flex-1.w-full > .mb-6.rounded-2xl button:not(.bg-emerald-50):not(.bg-amber-50) {
+  background: #fffaf0 !important;
+  border-color: rgba(255, 239, 200, 0.7) !important;
+  color: #34271b !important;
+}
+
+.min-h-screen.flex.flex-col > .flex-1.w-full > .mb-6.rounded-2xl button.bg-emerald-50 {
+  color: #047857 !important;
+}
+
 @media (max-width: 900px) {
   #root > .relative > .min-h-screen.flex.flex-col > .flex-1.w-full > .mb-6.grid.grid-cols-3,
   .min-h-screen.flex.flex-col > .flex-1.w-full > .mb-6.grid.grid-cols-3 {
