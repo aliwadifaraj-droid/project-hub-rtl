@@ -60,10 +60,22 @@ export function ClientPortal({ supportAction, vipAction }: { supportAction: Reac
   const fetchSession = useServerFn(getClientSession);
   const doSaveSub = useServerFn(saveClientPushSubscription);
   const doRemoveSub = useServerFn(removeClientPushSubscription);
+  const fetchProjects = useServerFn(getAllProjectsForClient);
+  const fetchOffers = useServerFn(getMyOffers);
 
   const { data: session } = useQuery({
     queryKey: ["client-session"],
     queryFn: () => fetchSession(),
+  });
+
+  // نفس استعلامات التبويبات (نفس المفاتيح) — مشاركة ذاكرة التخزين المؤقت دون منطق جديد
+  const { data: allProjects } = useQuery({
+    queryKey: ["client-all-projects"],
+    queryFn: () => fetchProjects(),
+  });
+  const { data: myOffers } = useQuery({
+    queryKey: ["my-offers"],
+    queryFn: () => fetchOffers(),
   });
 
   async function checkNotifPermission() {
@@ -140,48 +152,66 @@ export function ClientPortal({ supportAction, vipAction }: { supportAction: Reac
 
   useEffect(() => { checkNotifPermission(); }, []);
 
+  const acceptedCount = (myOffers ?? []).filter((o: any) => o.is_accepted || o.status === "accepted").length;
+
   return (
-    <div className="min-h-screen flex flex-col bg-[#fffbeb]">
+    <div className="min-h-screen flex flex-col bg-[#fffbeb] pb-20 md:pb-0">
       <SiteHeader />
-      <div className="w-full border-b border-blue-200 bg-blue-50 px-4 py-2 sm:px-6 lg:px-8">
+      <div className="w-full border-b border-amber-200/70 bg-white px-4 py-2 sm:px-6 lg:px-8">
         <MeetingRoomButton userRole="client" variant="header" />
       </div>
       <div className="flex-1 w-full px-4 py-8 sm:px-6 lg:px-8">
-        <div className="mb-6 rounded-2xl border-border bg-[#fef3c7] p-6 shadow-[var(--shadow-card)]">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <span className="grid h-12 w-12 place-items-center rounded-xl bg-[image:var(--gradient-accent)] text-accent-foreground">
-                <Building2 className="h-6 w-6" />
-              </span>
-              <div>
-                <h1 className="text-xl font-bold">لوحة العملاء</h1>
-                <p className="text-sm text-muted-foreground">{session?.company_name || session?.email || ""}</p>
-              </div>
-            </div>
-            <div className="flex flex-col gap-2">
-              <div className="flex gap-2 [&>*]:flex-1 [&>*]:justify-center">
-                <button
-                  onClick={handleToggleNotifications}
-                  disabled={notifStatus === "subscribing"}
-                  className={`inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-semibold transition disabled:opacity-60 ${
-                    notifEnabled
-                      ? "border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
-                      : "border-border bg-[#fffbeb] hover:bg-[#fef3c7]"
-                  }`}
-                >
-                  {notifStatus === "subscribing" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Bell className="h-4 w-4" />}
-                  {notifEnabled ? "الإشعارات مفعّلة" : "تفعيل الإشعارات"}
-                </button>
-                {supportAction}
-              </div>
-              <div className="flex gap-2 [&>*]:flex-1 [&>*]:justify-center">
-                <button onClick={handleLogout} className="inline-flex items-center gap-2 rounded-lg border border-border bg-[#fffbeb] px-4 py-2 text-sm font-semibold transition hover:bg-[#fef3c7]">
-                  <LogOut className="h-4 w-4" /> تسجيل الخروج
-                </button>
-                {vipAction}
-              </div>
+
+        {/* بطاقة الترحيب البنية الداكنة — الجرس في الجهة اليسرى (end في RTL) */}
+        <div className="relative mb-6 overflow-hidden rounded-2xl border border-[#46392a] bg-[#322719] p-6 text-[#f3ecdd] shadow-[var(--shadow-card)]">
+          <button
+            onClick={handleToggleNotifications}
+            disabled={notifStatus === "subscribing"}
+            aria-label={notifEnabled ? "الإشعارات مفعّلة" : "تفعيل الإشعارات"}
+            title={notifEnabled ? "الإشعارات مفعّلة" : "تفعيل الإشعارات"}
+            className={`absolute top-4 end-4 grid h-11 w-11 place-items-center rounded-full border transition disabled:opacity-60 ${
+              notifEnabled
+                ? "border-emerald-400/60 bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30"
+                : "border-amber-200/40 bg-white/10 text-amber-200 hover:bg-white/20"
+            }`}
+          >
+            {notifStatus === "subscribing" ? <Loader2 className="h-5 w-5 animate-spin" /> : <Bell className="h-5 w-5" />}
+            {notifStatus === "error" && <span className="absolute -top-0.5 -end-0.5 h-2.5 w-2.5 rounded-full bg-destructive" />}
+            {notifEnabled && <span className="absolute -top-0.5 -end-0.5 h-2.5 w-2.5 rounded-full bg-emerald-400" />}
+          </button>
+
+          <div className="flex items-center gap-3 pe-14">
+            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-white/10 text-amber-200">
+              <Building2 className="h-6 w-6" />
+            </span>
+            <div className="min-w-0">
+              <h1 className="text-xl font-bold text-white">لوحة العملاء</h1>
+              <p className="truncate text-sm text-[#cfc3ae]">{session?.company_name || session?.email || ""}</p>
             </div>
           </div>
+
+          <div className="mt-5 flex flex-wrap gap-2">
+            <button
+              onClick={handleLogout}
+              className="inline-flex items-center gap-2 rounded-lg border border-white/20 bg-white/10 px-4 py-2 text-sm font-semibold text-[#f3ecdd] transition hover:bg-white/20"
+            >
+              <LogOut className="h-4 w-4" /> تسجيل الخروج
+            </button>
+            {supportAction}
+            {vipAction}
+          </div>
+        </div>
+
+        {/* بطاقات الإحصاءات */}
+        <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <StatCard icon={<FolderKanban className="h-5 w-5 text-accent" />} label="المشاريع المتاحة" value={allProjects ? String(allProjects.length) : "—"} />
+          <StatCard icon={<TrendingUp className="h-5 w-5 text-accent" />} label="عروضي المقدمة" value={myOffers ? String(myOffers.length) : "—"} />
+          <StatCard icon={<CheckCircle2 className="h-5 w-5 text-emerald-600" />} label="العروض المقبولة" value={myOffers ? String(acceptedCount) : "—"} />
+          <StatCard
+            icon={<Bell className={`h-5 w-5 ${notifEnabled ? "text-emerald-600" : "text-muted-foreground"}`} />}
+            label="حالة الإشعارات"
+            value={notifEnabled ? "مفعّلة" : "غير مفعّلة"}
+          />
         </div>
 
         {notifStatus === "error" && (
@@ -216,10 +246,56 @@ export function ClientPortal({ supportAction, vipAction }: { supportAction: Reac
         {tab === "overview" && <OverviewTab />}
       </div>
       <SiteFooter />
+      <BottomNav tab={tab} setTab={setTab} />
       {showIOSHelp && isIOS() && !isStandalonePWA() && (
         <IOSInstallHelp onClose={() => setShowIOSHelp(false)} />
       )}
     </div>
+  );
+}
+
+function StatCard({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
+  return (
+    <div className="rounded-2xl border border-border bg-[#fef3c7] p-4 shadow-[var(--shadow-card)]">
+      <div className="flex items-center gap-2">
+        {icon}
+        <p className="text-xs font-semibold text-muted-foreground">{label}</p>
+      </div>
+      <p className="mt-2 text-xl font-bold">{value}</p>
+    </div>
+  );
+}
+
+function BottomNav({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => void }) {
+  const items: { id: Tab; label: string; icon: React.ReactNode }[] = [
+    { id: "projects", label: "المشاريع", icon: <FolderKanban className="h-5 w-5" /> },
+    { id: "offers", label: "عروضي", icon: <TrendingUp className="h-5 w-5" /> },
+    { id: "submit", label: "تقديم عرض", icon: <FileText className="h-5 w-5" /> },
+    { id: "profile", label: "بياناتي", icon: <User className="h-5 w-5" /> },
+    { id: "policy", label: "السياسة", icon: <ScrollText className="h-5 w-5" /> },
+    { id: "overview", label: "لمحة", icon: <Info className="h-5 w-5" /> },
+  ];
+  return (
+    <nav aria-label="التنقل السفلي" className="fixed inset-x-0 bottom-0 z-40 border-t border-amber-200/70 bg-white/95 backdrop-blur-md md:hidden">
+      <div className="flex items-stretch justify-around">
+        {items.map((item) => {
+          const active = tab === item.id;
+          return (
+            <button
+              key={item.id}
+              onClick={() => setTab(item.id)}
+              className={`flex min-w-0 flex-1 flex-col items-center gap-0.5 px-1 py-2 text-[10px] font-semibold transition ${
+                active ? "text-foreground" : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {item.icon}
+              <span className="max-w-full truncate">{item.label}</span>
+              <span className={`h-0.5 w-6 rounded-full ${active ? "bg-foreground" : "bg-transparent"}`} />
+            </button>
+          );
+        })}
+      </div>
+    </nav>
   );
 }
 
