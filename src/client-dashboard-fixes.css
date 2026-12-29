@@ -8,7 +8,7 @@
   right: auto !important;
 }
 
-#root .min-h-screen.flex.flex-col > .flex-1.w-full > .mb-6.rounded-2xl > button[aria-label*="الإشعارات"] {
+#root .min-h-screen.flex.flex.col > .flex-1.w-full > .mb-6.rounded-2xl > button[aria-label*="الإشعارات"] {
   inset-inline-end: auto !important;
   inset-inline-start: auto !important;
   left: 1.5rem !important;
@@ -74,7 +74,7 @@ body button[aria-label="الإشعارات مفعّلة"] {
   }
 
   #root .min-h-screen.flex.flex-col > .flex-1.w-full > .mb-6.rounded-2xl > div.mt-5.flex.flex-wrap.gap-2 > button:first-child,
-  #root .min-h-screen.flex.flex-col > .flex-1.w-full > .mb-6.rounded-2xl > div.mt-5.flex.flex-wrap.gap-2 > a {
+  #root .min-h-screen.flex.flex.col > .flex-1.w-full > .mb-6.rounded-2xl > div.mt-5.flex.flex-wrap.gap-2 > a {
     position: fixed !important;
     bottom: 0 !important;
     z-index: 50 !important;
@@ -103,12 +103,12 @@ body button[aria-label="الإشعارات مفعّلة"] {
     right: auto !important;
   }
 
-  #root .min-h-screen.flex.flex-col > .flex-1.w-full > .mb-6.rounded-2xl > div.mt-5.flex.flex-wrap.gap-2 > a {
+  #root .min-h-screen.flex.flex.col > .flex-1.w-full > .mb-6.rounded-2xl > div.mt-5.flex.flex-wrap.gap-2 > a {
     left: auto !important;
     right: 20% !important;
   }
 
-  #root .min-h-screen.flex.flex-col > .flex-1.w-full > .mb-6.rounded-2xl > div.mt-5.flex.flex-wrap.gap-2 > :last-child:not(:first-child) {
+  #root .min-h-screen.flex.flex.col > .flex-1.w-full > .mb-6.rounded-2xl > div.mt-5.flex.flex-wrap.gap-2 > :last-child:not(:first-child) {
     position: absolute !important;
     right: 1rem !important;
     bottom: 1rem !important;
@@ -123,17 +123,17 @@ body button[aria-label="الإشعارات مفعّلة"] {
     transform: none !important;
   }
 
-  #root .min-h-screen.flex.flex-col > .flex-1.w-full > .mb-6.rounded-2xl > div.flex.items-center.gap-3.pe-14 {
+  #root .min-h-screen.flex.flex.col > .flex-1.w-full > .mb-6.rounded-2xl > div.flex.items-center.gap-3.pe-14 {
     justify-content: flex-end !important;
     padding-right: 0 !important;
     text-align: right !important;
   }
 
-  #root .min-h-screen.flex.flex-col > .flex-1.w-full > .mb-6.rounded-2xl > div.flex.items-center.gap-3.pe-14 > span {
+  #root .min-h-screen.flex.flex.col > .flex-1.w-full > .mb-6.rounded-2xl > div.flex.items-center.gap-3.pe-14 > span {
     display: none !important;
   }
 
-  #root .min-h-screen.flex.flex-col > .flex-1.w-full > .mb-6.rounded-2xl > div.flex.items-center.gap-3.pe-14 > div {
+  #root .min-h-screen.flex.flex.col > .flex-1.w-full > .mb-6.rounded-2xl > div.flex.items-center.gap-3.pe-14 > div {
     width: 100% !important;
   }
 
@@ -143,7 +143,7 @@ body button[aria-label="الإشعارات مفعّلة"] {
     background: rgba(255, 253, 248, 0.98) !important;
   }
 
-  #root .min-h-screen.flex.flex-col nav[aria-label="التنقل السفلي"] > div {
+  #root .min-h-screen.flex.flex.col nav[aria-label="التنقل السفلي"] > div {
     position: absolute !important;
     top: 0 !important;
     right: 0 !important;
@@ -153,12 +153,12 @@ body button[aria-label="الإشعارات مفعّلة"] {
     justify-content: flex-start !important;
   }
 
-  #root .min-h-screen.flex.flex-col nav[aria-label="التنقل السفلي"] > div > button:nth-child(-n+3) {
+  #root .min-h-screen.flex.flex.col nav[aria-label="التنقل السفلي"] > div > button:nth-child(-n+3) {
     display: none !important;
   }
 
-  #root .min-h-screen.flex.flex-col nav[aria-label="التنقل السفلي"] > div > button:nth-child(4),
-  #root .min-h-screen.flex.flex-col nav[aria-label="التنقل السفلي"] > div > button:nth-child(5),
+  #root .min-h-screen.flex.flex.col nav[aria-label="التنقل السفلي"] > div > button:nth-child(4),
+  #root .min-h-screen.flex.flex.col nav[aria-label="التنقل السفلي"] > div > button:nth-child(5),
   #root .min-h-screen.flex.flex.col nav[aria-label="التنقل السفلي"] > div > button:nth-child(6) {
     position: absolute !important;
     top: 0 !important;
@@ -171,11 +171,11 @@ body button[aria-label="الإشعارات مفعّلة"] {
     color: #34271b !important;
   }
 
-  #root .min-h-screen.flex.flex-col nav[aria-label="التنقل السفلي"] > div > button:nth-child(4) {
+  #root .min-h-screen.flex.flex.col nav[aria-label="التنقل السفلي"] > div > button:nth-child(4) {
     right: 0 !important;
   }
 
-  #root .min-h-screen.flex.flex-col nav[aria-label="التنقل السفلي"] > div > button:nth-child(5) {
+  #root .min-h-screen.flex.flex.col nav[aria-label="التنقل السفلي"] > div > button:nth-child(5) {
     right: 40% !important;
     font-size: 0 !important;
   }
