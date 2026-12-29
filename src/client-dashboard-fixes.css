@@ -37,8 +37,20 @@
   display: none !important;
 }
 
+/* الشريط السفلي ظاهر على كل أحجام الشاشات (سطح المكتب + الجوال) */
 #root [class~="min-h-screen"][class~="flex"][class~="flex-col"] nav[aria-label="التنقل السفلي"] {
-  display: none !important;
+  display: flex !important;
+  height: 4.5rem !important;
+  background: rgba(255, 253, 248, 0.98) !important;
+  pointer-events: auto !important;
+}
+
+/* يطابق نفس محدد styles.css ذي الأولوية الأعلى، ويُحمَّل بعده فيفوز في الترتيب */
+#root > .relative > .min-h-screen.flex.flex-col > nav[aria-label="التنقل السفلي"] {
+  display: flex !important;
+  height: 4.5rem !important;
+  background: rgba(255, 253, 248, 0.98) !important;
+  pointer-events: auto !important;
 }
 
 body button[aria-label="تفعيل الإشعارات"],
@@ -53,22 +65,16 @@ body button[aria-label="الإشعارات مفعّلة"] {
   opacity: 1 !important;
 }
 
-@media (max-width: 767px) {
-  #root [class~="min-h-screen"][class~="flex"][class~="flex-col"] {
-    padding-bottom: 5.5rem !important;
-  }
+#root [class~="min-h-screen"][class~="flex"][class~="flex-col"] {
+  padding-bottom: 5.5rem !important;
+}
 
+@media (max-width: 767px) {
   #root [class~="min-h-screen"][class~="flex"][class~="flex-col"] > [class~="flex-1"][class~="w-full"] > [class~="mb-6"][class~="rounded-2xl"] > [class~="mt-5"][class~="flex"][class~="flex-wrap"][class~="gap-2"] {
     position: static !important;
     height: 0 !important;
     min-height: 0 !important;
     margin: 0 !important;
-  }
-
-  #root [class~="min-h-screen"][class~="flex"][class~="flex-col"] nav[aria-label="التنقل السفلي"] {
-    display: flex !important;
-    height: 4.5rem !important;
-    background: rgba(255, 253, 248, 0.98) !important;
   }
 }
 
@@ -88,24 +94,22 @@ button[aria-label="الإشعارات مفعّلة"] {
   opacity: 1 !important;
 }
 
-@media (max-width: 767px) {
-  nav[aria-label="التنقل السفلي"] {
-    z-index: 100 !important;
-    pointer-events: auto !important;
-  }
+nav[aria-label="التنقل السفلي"] {
+  z-index: 100 !important;
+  pointer-events: auto !important;
+}
 
-  nav[aria-label="التنقل السفلي"] > div,
-  nav[aria-label="التنقل السفلي"] > div > button,
-  nav[aria-label="التنقل السفلي"] > div > div,
-  nav[aria-label="التنقل السفلي"] > div > div > span,
-  nav[aria-label="التنقل السفلي"] > div > div > span > a {
-    pointer-events: auto !important;
-    touch-action: manipulation;
-  }
+nav[aria-label="التنقل السفلي"] > div,
+nav[aria-label="التنقل السفلي"] > div > button,
+nav[aria-label="التنقل السفلي"] > div > div,
+nav[aria-label="التنقل السفلي"] > div > div > span,
+nav[aria-label="التنقل السفلي"] > div > div > span > a {
+  pointer-events: auto !important;
+  touch-action: manipulation;
+}
 
-  nav[aria-label="التنقل السفلي"] > div > button,
-  nav[aria-label="التنقل السفلي"] > div > div > a {
-    position: relative;
-    z-index: 1;
-  }
+nav[aria-label="التنقل السفلي"] > div > button,
+nav[aria-label="التنقل السفلي"] > div > div > a {
+  position: relative;
+  z-index: 1;
 }
