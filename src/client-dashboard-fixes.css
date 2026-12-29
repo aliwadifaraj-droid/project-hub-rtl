@@ -8,14 +8,14 @@
   right: auto !important;
 }
 
-#root .min-h-screen.flex.flex-col > .flex-1.w-full > .mb-6.rounded-2xl > button[aria-label*="الإشعارات"] {
+#root .min-h-screen.flex.flex.col > .flex-1.w-full > .mb-6.rounded-2xl > button[aria-label*="الإشعارات"] {
   inset-inline-end: auto !important;
   inset-inline-start: auto !important;
   left: 1.5rem !important;
   right: auto !important;
 }
 
-#root .min-h-screen.flex.flex-col > .flex-1.w-full > .mb-6.rounded-2xl h1::before {
+#root .min-h-screen.flex.flex.col > .flex-1.w-full > .mb-6.rounded-2xl h1::before {
   display: block !important;
   margin-bottom: 0.25rem;
   color: #e8c982;
