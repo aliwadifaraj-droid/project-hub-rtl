@@ -40,7 +40,6 @@ function isIOSSafari() {
   const ua = navigator.userAgent;
   return (
     /iphone|ipad|ipod/i.test(ua) &&
-    /safari/i.test(ua) &&
     !/crios|fxios|opios|chrome|instagram|fbav|fban/i.test(ua)
   );
 }
@@ -95,7 +94,7 @@ export function ClientPortal({ supportAction, vipAction }: { supportAction: Reac
 
   function urlBase64ToUint8Array(base64String: string): Uint8Array {
     const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
-    const base64String2 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+    const base64String2 = base64String.replace(/-/g, "+").replace(/_/g, "/");
     const rawData = atob(base64String2);
     const outputArray = new Uint8Array(rawData.length);
     for (let i = 0; i < rawData.length; ++i) outputArray[i] = rawData.charCodeAt(i);
@@ -155,7 +154,7 @@ export function ClientPortal({ supportAction, vipAction }: { supportAction: Reac
   const acceptedCount = (myOffers ?? []).filter((o: any) => o.is_accepted || o.status === "accepted").length;
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#fffbeb] pb-20 md:pb-0">
+    <div className="min-h-screen flex flex-col bg-[#fffbeb] pb-20">
       <SiteHeader />
       <div className="w-full border-b border-amber-200/70 bg-white px-4 py-2 sm:px-6 lg:px-8">
         <MeetingRoomButton userRole="client" variant="header" />
@@ -283,7 +282,7 @@ function BottomNav({ tab, setTab, supportAction, handleLogout }: {
     { key: "logout", label: "تسجيل الخروج", icon: <LogOut className="h-5 w-5" />, onClick: handleLogout },
   ];
   return (
-    <nav aria-label="التنقل السفلي" className="fixed inset-x-0 bottom-0 z-40 border-t border-amber-200/70 bg-white/95 backdrop-blur-md md:hidden">
+    <nav aria-label="التنقل السفلي" className="fixed inset-x-0 bottom-0 z-40 border-t border-amber-200/70 bg-white/95 backdrop-blur-md">
       <div className="flex items-stretch justify-around">
         {items.map((item) => {
           if (item.key === "support") {
@@ -366,10 +365,8 @@ function IOSInstallHelp({ onClose }: { onClose: () => void }) {
                 </li>
                 <li className="flex items-start gap-3 rounded-xl border border-gray-100 bg-gray-50 px-4 py-3">
                   <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-amber-500 text-xs font-bold text-white">3</span>
-                  <div>
-                    <p className="text-sm font-bold text-gray-900">افتح «العمران» من الشاشة الرئيسية</p>
-                    <p className="mt-0.5 text-xs text-gray-500">ثم اضغط «تفعيل الإشعارات» وسيعمل مباشرة</p>
-                  </div>
+                  <p className="text-sm text-gray-800">افتح «العمران» من الشاشة الرئيسية</p>
+                  <p className="mt-0.5 text-xs text-gray-500">ثم اضغط «تفعيل الإشعارات» وسيعمل مباشرة</p>
                 </li>
               </ol>
               <button onClick={onClose} className="w-full rounded-xl bg-amber-500 py-3 text-sm font-bold text-white transition hover:bg-amber-600">
