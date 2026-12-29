@@ -70,7 +70,6 @@ body button[aria-label="الإشعارات مفعّلة"] {
   }
 }
 
-/* Direct selectors for the client dashboard markup. */
 div[class~="mb-6"][class~="grid"][class~="grid-cols-2"][class~="gap-3"][class~="lg:grid-cols-4"] {
   display: none !important;
 }
