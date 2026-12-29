@@ -47,7 +47,8 @@ body button[aria-label="الإشعارات مفعّلة"] {
   top: 1rem !important;
   left: 1.5rem !important;
   right: auto !important;
-  inset-inline: auto !important;
+  inset-inline-start: 1.5rem !important;
+  inset-inline-end: auto !important;
 }
 
 @media (max-width: 767px) {
@@ -67,4 +68,18 @@ body button[aria-label="الإشعارات مفعّلة"] {
     height: 4.5rem !important;
     background: rgba(255, 253, 248, 0.98) !important;
   }
+}
+
+/* Direct selectors for the client dashboard markup. */
+div[class~="mb-6"][class~="grid"][class~="grid-cols-2"][class~="gap-3"][class~="lg:grid-cols-4"] {
+  display: none !important;
+}
+
+button[aria-label="تفعيل الإشعارات"],
+button[aria-label="الإشعارات مفعّلة"] {
+  position: absolute !important;
+  left: 1.5rem !important;
+  right: auto !important;
+  inset-inline-start: 1.5rem !important;
+  inset-inline-end: auto !important;
 }
