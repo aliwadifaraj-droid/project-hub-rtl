@@ -19,7 +19,7 @@ import {
   Loader2, CheckCircle2, Clock, XCircle, AlertCircle,
   TrendingUp, Briefcase, MapPin, Phone, MapPin as MapPinIcon, FileText as FileTextIcon,
   FolderKanban, Calendar, Crown, Images, Bell, X, ExternalLink,
-  Smartphone, ScrollText, Info,
+  Smartphone, ScrollText, Info, LifeBuoy,
 } from "lucide-react";
 
 function isIOS() {
@@ -95,8 +95,8 @@ export function ClientPortal({ supportAction, vipAction }: { supportAction: Reac
 
   function urlBase64ToUint8Array(base64String: string): Uint8Array {
     const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
-    const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
-    const rawData = atob(base64);
+    const base64String2 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+    const rawData = atob(base64String2);
     const outputArray = new Uint8Array(rawData.length);
     for (let i = 0; i < rawData.length; ++i) outputArray[i] = rawData.charCodeAt(i);
     return outputArray;
@@ -185,21 +185,17 @@ export function ClientPortal({ supportAction, vipAction }: { supportAction: Reac
               <Building2 className="h-6 w-6" />
             </span>
             <div className="min-w-0">
+              <p className="text-sm text-[#cfc3ae]">مرحباً بك</p>
               <h1 className="text-xl font-bold text-white">لوحة العملاء</h1>
               <p className="truncate text-sm text-[#cfc3ae]">{session?.company_name || session?.email || ""}</p>
             </div>
           </div>
 
-          <div className="mt-5 flex flex-wrap gap-2">
-            <button
-              onClick={handleLogout}
-              className="inline-flex items-center gap-2 rounded-lg border border-white/20 bg-white/10 px-4 py-2 text-sm font-semibold text-[#f3ecdd] transition hover:bg-white/20"
-            >
-              <LogOut className="h-4 w-4" /> تسجيل الخروج
-            </button>
-            {supportAction}
-            {vipAction}
-          </div>
+          {vipAction && (
+            <div className="mt-5 flex flex-wrap gap-2">
+              {vipAction}
+            </div>
+          )}
         </div>
 
         {/* بطاقات الإحصاءات */}
@@ -246,7 +242,7 @@ export function ClientPortal({ supportAction, vipAction }: { supportAction: Reac
         {tab === "overview" && <OverviewTab />}
       </div>
       <SiteFooter />
-      <BottomNav tab={tab} setTab={setTab} />
+      <BottomNav tab={tab} setTab={setTab} supportAction={supportAction} handleLogout={handleLogout} />
       {showIOSHelp && isIOS() && !isStandalonePWA() && (
         <IOSInstallHelp onClose={() => setShowIOSHelp(false)} />
       )}
@@ -266,31 +262,54 @@ function StatCard({ icon, label, value }: { icon: React.ReactNode; label: string
   );
 }
 
-function BottomNav({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => void }) {
-  const items: { id: Tab; label: string; icon: React.ReactNode }[] = [
-    { id: "projects", label: "المشاريع", icon: <FolderKanban className="h-5 w-5" /> },
-    { id: "offers", label: "عروضي", icon: <TrendingUp className="h-5 w-5" /> },
-    { id: "submit", label: "تقديم عرض", icon: <FileText className="h-5 w-5" /> },
-    { id: "profile", label: "بياناتي", icon: <User className="h-5 w-5" /> },
-    { id: "policy", label: "السياسة", icon: <ScrollText className="h-5 w-5" /> },
-    { id: "overview", label: "لمحة", icon: <Info className="h-5 w-5" /> },
+type BottomNavItem = {
+  key: string;
+  label: string;
+  icon: React.ReactNode;
+  active?: boolean;
+  onClick?: () => void;
+  content?: React.ReactNode;
+};
+
+function BottomNav({ tab, setTab, supportAction, handleLogout }: {
+  tab: Tab;
+  setTab: (t: Tab) => void;
+  supportAction: React.ReactNode;
+  handleLogout: () => void;
+}) {
+  // الترتيب المرئي من اليمين لليسار في RTL = نفس ترتيب عناصر DOM
+  const items: BottomNavItem[] = [
+    { key: "profile", label: "بياناتي", icon: <User className="h-5 w-5" />, active: tab === "profile", onClick: () => setTab("profile") },
+    { key: "support", label: "الدعم الفني", icon: <LifeBuoy className="h-5 w-5" />, content: supportAction },
+    { key: "policy", label: "سياسة المنصة", icon: <ScrollText className="h-5 w-5" />, active: tab === "policy", onClick: () => setTab("policy") },
+    { key: "overview", label: "لمحة", icon: <Info className="h-5 w-5" />, active: tab === "overview", onClick: () => setTab("overview") },
+    { key: "logout", label: "تسجيل الخروج", icon: <LogOut className="h-5 w-5" />, onClick: handleLogout },
   ];
   return (
     <nav aria-label="التنقل السفلي" className="fixed inset-x-0 bottom-0 z-40 border-t border-amber-200/70 bg-white/95 backdrop-blur-md md:hidden">
       <div className="flex items-stretch justify-around">
         {items.map((item) => {
-          const active = tab === item.id;
+          if (item.key === "support") {
+            // عنصر الدعم الفني: يُعرض عبر supportAction القادم من الصفحة (رابط خارجي عادةً)
+            return (
+              <div key={item.key} className="flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-1 py-2 text-[10px] font-semibold text-muted-foreground">
+                <span className="grid place-items-center">{item.icon}</span>
+                <span className="max-w-full truncate">{item.label}</span>
+                <span className="contents">{item.content}</span>
+              </div>
+            );
+          }
           return (
             <button
-              key={item.id}
-              onClick={() => setTab(item.id)}
+              key={item.key}
+              onClick={item.onClick}
               className={`flex min-w-0 flex-1 flex-col items-center gap-0.5 px-1 py-2 text-[10px] font-semibold transition ${
-                active ? "text-foreground" : "text-muted-foreground hover:text-foreground"
+                item.active ? "text-foreground" : "text-muted-foreground hover:text-foreground"
               }`}
             >
               {item.icon}
               <span className="max-w-full truncate">{item.label}</span>
-              <span className={`h-0.5 w-6 rounded-full ${active ? "bg-foreground" : "bg-transparent"}`} />
+              <span className={`h-0.5 w-6 rounded-full ${item.active ? "bg-foreground" : "bg-transparent"}`} />
             </button>
           );
         })}
