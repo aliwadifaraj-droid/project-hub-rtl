@@ -63,9 +63,108 @@ body button[aria-label="الإشعارات مفعّلة"] {
   right: auto !important;
 }
 
-@media (max-width: 640px) {
-  #root .min-h-screen.flex.flex-col > .flex-1.w-full > .mb-6.grid.grid-cols-2 {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+@media (max-width: 767px) {
+  #root .min-h-screen.flex.flex-col {
+    padding-bottom: 5.5rem !important;
+  }
+
+  #root .min-h-screen.flex.flex-col > .flex-1.w-full > .mb-6.rounded-2xl > div.mt-5.flex.flex-wrap.gap-2 {
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
+    height: 0 !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+  }
+
+  #root .min-h-screen.flex.flex-col > .flex-1.w-full > .mb-6.rounded-2xl > div.mt-5.flex.flex-wrap.gap-2 > button:first-child,
+  #root .min-h-screen.flex.flex-col > .flex-1.w-full > .mb-6.rounded-2xl > div.mt-5.flex.flex-wrap.gap-2 > a {
+    position: fixed !important;
+    bottom: 0 !important;
+    z-index: 50 !important;
+    display: flex !important;
+    width: 20% !important;
+    height: 4.5rem !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 0.15rem !important;
+    border-width: 0 1px 0 0 !important;
+    border-style: solid !important;
+    border-color: #eadfca !important;
+    border-radius: 0 !important;
+    background: rgba(255, 253, 248, 0.98) !important;
+    color: #34271b !important;
+    flex-direction: column !important;
+    padding: 0.5rem 0.25rem !important;
+    font-size: 0.72rem !important;
+    line-height: 1.25 !important;
+    box-shadow: none !important;
+    transform: none !important;
+  }
+
+  #root .min-h-screen.flex.flex-col > .flex-1.w-full > .mb-6.rounded-2xl > div.mt-5.flex.flex-wrap.gap-2 > button:first-child {
+    left: 0 !important;
+    right: auto !important;
+  }
+
+  #root .min-h-screen.flex.flex-col > .flex-1.w-full > .mb-6.rounded-2xl > div.mt-5.flex.flex-wrap.gap-2 > a {
+    left: auto !important;
+    right: 20% !important;
+  }
+
+  #root .min-h-screen.flex.flex-col > .flex-1.w-full > .mb-6.rounded-2xl > div.mt-5.flex.flex-wrap.gap-2 > :last-child:not(:first-child) {
+    position: absolute !important;
+    right: 1rem !important;
+    bottom: 1rem !important;
+    left: auto !important;
+    margin: 0 !important;
+    padding: 0.35rem 0.75rem !important;
+    border: 1px solid rgba(255, 230, 163, 0.65) !important;
+    border-radius: 999px !important;
+    background: rgba(255, 250, 240, 0.12) !important;
+    color: #fffaf0 !important;
+    box-shadow: none !important;
+    transform: none !important;
+  }
+
+  #root .min-h-screen.flex.flex-col > .flex-1.w-full > .mb-6.rounded-2xl > div.flex.items-center.gap-3.pe-14 {
+    justify-content: flex-end !important;
+    padding-right: 0 !important;
+    text-align: right !important;
+  }
+
+  #root .min-h-screen.flex.flex-col > .flex-1.w-full > .mb-6.rounded-2xl > div.flex.items-center.gap-3.pe-14 > span {
+    display: none !important;
+  }
+
+  #root .min-h-screen.flex.flex-col > .flex-1.w-full > .mb-6.rounded-2xl > div.flex.items-center.gap-3.pe-14 > div {
+    width: 100% !important;
+  }
+
+  #root .min-h-screen.flex.flex-col nav[aria-label="التنقل السفلي"] {
+    display: flex !important;
+    height: 4.5rem !important;
+    background: rgba(255, 253, 248, 0.98) !important;
+  }
+
+  #root .min-h-screen.flex.flex-col nav[aria-label="التنقل السفلي"] > div {
+    position: absolute !important;
+    top: 0 !important;
+    right: 0 !important;
+    left: auto !important;
+    width: 60% !important;
+    height: 100% !important;
+  }
+
+  #root .min-h-screen.flex.flex-col nav[aria-label="التنقل السفلي"] > div > button:nth-child(-n+3) {
+    display: none !important;
+  }
+
+  #root .min-h-screen.flex.flex-col nav[aria-label="التنقل السفلي"] > div > button {
+    min-width: 33.333% !important;
+    border-left: 1px solid #eadfca;
+    border-radius: 0 !important;
+    color: #34271b !important;
   }
 
   body button[aria-label="تفعيل الإشعارات"],
