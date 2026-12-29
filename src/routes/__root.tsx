@@ -12,7 +12,7 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
-import clientDashboardFixesCss from "../client-dashboard-fixes.css?url";
+import clientDashboardFixesCss from "../client-dashboard-fixes.css?url&v=20261229-2";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { MaintenanceGate } from "../components/maintenance-gate";
 import { SupportChatWidget } from "../components/support-chat-widget";
