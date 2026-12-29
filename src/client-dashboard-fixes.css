@@ -47,8 +47,6 @@ body button[aria-label="الإشعارات مفعّلة"] {
   top: 1rem !important;
   left: 1.5rem !important;
   right: auto !important;
-  inset-inline-start: 1.5rem !important;
-  inset-inline-end: auto !important;
   z-index: 30 !important;
   display: grid !important;
   visibility: visible !important;
@@ -84,8 +82,6 @@ button[aria-label="الإشعارات مفعّلة"] {
   top: 1rem !important;
   left: 1.5rem !important;
   right: auto !important;
-  inset-inline-start: 1.5rem !important;
-  inset-inline-end: auto !important;
   z-index: 30 !important;
   display: grid !important;
   visibility: visible !important;
