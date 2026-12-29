@@ -173,3 +173,31 @@ nav[aria-label="التنقل السفلي"] > div > button:last-child:hover {
   color: #a96e6e !important;
   background: #f6e9e5 !important;
 }
+
+nav[aria-label="التنقل السفلي"] > div > div > span:not(.contents) {
+  display: none !important;
+}
+
+nav[aria-label="التنقل السفلي"] > div > div > span.contents > a {
+  display: flex !important;
+  width: 100% !important;
+  height: 100% !important;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.125rem;
+  border: 0 !important;
+  border-radius: 0.875rem !important;
+  background: transparent !important;
+  padding: 0.5rem 0.25rem !important;
+  color: #7c7063 !important;
+  font-size: 0.625rem;
+  font-weight: 600;
+  box-shadow: none !important;
+}
+
+nav[aria-label="التنقل السفلي"] > div > div > span.contents > a:hover {
+  border: 0 !important;
+  background: #ebe3d6 !important;
+  color: #5f4e3e !important;
+}
