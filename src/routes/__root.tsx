@@ -12,6 +12,7 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
+import clientDashboardFixesCss from "../client-dashboard-fixes.css?url&v=20261229-3";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { MaintenanceGate } from "../components/maintenance-gate";
 import { SupportChatWidget } from "../components/support-chat-widget";
@@ -60,7 +61,7 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
         <p className="mt-2 text-sm text-muted-foreground">
           Something went wrong on our end. You can try refreshing or head back home.
         </p>
-        <div className="mt-6 flex flex-wrap justify-center gap-2">
+        <div className="mt-6 flex flex-wrap gap-2">
           <button
             onClick={() => {
               router.invalidate();
@@ -102,6 +103,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     ],
     links: [
       { rel: "stylesheet", href: appCss },
+      { rel: "stylesheet", href: clientDashboardFixesCss },
       { rel: "icon", type: "image/svg+xml", href: "/seal.svg" },
       { rel: "manifest", href: "/manifest.json" },
       { rel: "apple-touch-icon", href: "/seal.svg" },
