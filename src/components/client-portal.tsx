@@ -227,11 +227,8 @@ export function ClientPortal({ supportAction, vipAction }: { supportAction: Reac
 
         <div className="mb-6 grid grid-cols-3 gap-2 sm:flex sm:flex-wrap">
           <TabButton active={tab === "projects"} onClick={() => setTab("projects")} icon={<FolderKanban className="h-4 w-4" />}>المشاريع</TabButton>
-          <TabButton active={tab === "profile"} onClick={() => setTab("profile")} icon={<User className="h-4 w-4" />}>بياناتي</TabButton>
-          <TabButton active={tab === "policy"} onClick={() => setTab("policy")} icon={<ScrollText className="h-4 w-4" />}>سياسة المنصة</TabButton>
           <TabButton active={tab === "offers"} onClick={() => setTab("offers")} icon={<TrendingUp className="h-4 w-4" />}>تتبع عروضي</TabButton>
           <TabButton active={tab === "submit"} onClick={() => setTab("submit")} icon={<FileText className="h-4 w-4" />}>تقديم عرض سعر</TabButton>
-          <TabButton active={tab === "overview"} onClick={() => setTab("overview")} icon={<Info className="h-4 w-4" />}>لمحة</TabButton>
         </div>
 
         {tab === "projects" && <ProjectsTab />}
