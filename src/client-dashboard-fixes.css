@@ -87,3 +87,25 @@ button[aria-label="الإشعارات مفعّلة"] {
   visibility: visible !important;
   opacity: 1 !important;
 }
+
+@media (max-width: 767px) {
+  nav[aria-label="التنقل السفلي"] {
+    z-index: 100 !important;
+    pointer-events: auto !important;
+  }
+
+  nav[aria-label="التنقل السفلي"] > div,
+  nav[aria-label="التنقل السفلي"] > div > button,
+  nav[aria-label="التنقل السفلي"] > div > div,
+  nav[aria-label="التنقل السفلي"] > div > div > span,
+  nav[aria-label="التنقل السفلي"] > div > div > span > a {
+    pointer-events: auto !important;
+    touch-action: manipulation;
+  }
+
+  nav[aria-label="التنقل السفلي"] > div > button,
+  nav[aria-label="التنقل السفلي"] > div > div > a {
+    position: relative;
+    z-index: 1;
+  }
+}
