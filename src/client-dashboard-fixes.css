@@ -137,7 +137,7 @@ body button[aria-label="الإشعارات مفعّلة"] {
     width: 100% !important;
   }
 
-  #root .min-h-screen.flex.flex-col nav[aria-label="التنقل السفلي"] {
+  #root .min-h-screen.flex.flex.col nav[aria-label="التنقل السفلي"] {
     display: flex !important;
     height: 4.5rem !important;
     background: rgba(255, 253, 248, 0.98) !important;
@@ -158,7 +158,7 @@ body button[aria-label="الإشعارات مفعّلة"] {
   }
 
   #root .min-h-screen.flex.flex-col nav[aria-label="التنقل السفلي"] > div > button:nth-child(4),
-  #root .min-h-screen.flex.flex.col nav[aria-label="التنقل السفلي"] > div > button:nth-child(5),
+  #root .min-h-screen.flex.flex-col nav[aria-label="التنقل السفلي"] > div > button:nth-child(5),
   #root .min-h-screen.flex.flex.col nav[aria-label="التنقل السفلي"] > div > button:nth-child(6) {
     position: absolute !important;
     top: 0 !important;
@@ -171,11 +171,11 @@ body button[aria-label="الإشعارات مفعّلة"] {
     color: #34271b !important;
   }
 
-  #root .min-h-screen.flex.flex.col nav[aria-label="التنقل السفلي"] > div > button:nth-child(4) {
+  #root .min-h-screen.flex.flex-col nav[aria-label="التنقل السفلي"] > div > button:nth-child(4) {
     right: 0 !important;
   }
 
-  #root .min-h-screen.flex.flex.col nav[aria-label="التنقل السفلي"] > div > button:nth-child(5) {
+  #root .min-h-screen.flex.flex-col nav[aria-label="التنقل السفلي"] > div > button:nth-child(5) {
     right: 40% !important;
     font-size: 0 !important;
   }
