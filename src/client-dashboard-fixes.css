@@ -30,7 +30,7 @@
 }
 
 #root [class~="min-h-screen"][class~="flex"][class~="flex-col"] > [class~="flex-1"][class~="w-full"] > [class~="mb-6"][class~="grid"][class~="grid-cols-2"] {
-  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  display: none !important;
 }
 
 #root [class~="min-h-screen"][class~="flex"][class~="flex-col"] > [class~="flex-1"][class~="w-full"] > [class~="mb-6"][class~="grid"][class~="grid-cols-2"] > div:nth-child(4) {
