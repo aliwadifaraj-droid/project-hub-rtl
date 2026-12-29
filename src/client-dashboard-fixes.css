@@ -113,3 +113,63 @@ nav[aria-label="التنقل السفلي"] > div > div > a {
   position: relative;
   z-index: 1;
 }
+
+nav[aria-label="التنقل السفلي"] {
+  background: rgba(246, 239, 227, 0.98) !important;
+  border-color: #ddcfbd !important;
+}
+
+nav[aria-label="التنقل السفلي"] > div > button {
+  border-radius: 0.875rem !important;
+  color: #7c7063 !important;
+  background: transparent !important;
+}
+
+nav[aria-label="التنقل السفلي"] > div > button:hover {
+  color: #5f4e3e !important;
+  background: #ebe3d6 !important;
+}
+
+nav[aria-label="التنقل السفلي"] > div > button.text-foreground,
+nav[aria-label="التنقل السفلي"] > div > button.text-foreground:hover {
+  color: #fffaf0 !important;
+  background: #3b2b1f !important;
+  box-shadow: 0 8px 18px -14px rgba(59, 43, 31, 0.9);
+}
+
+nav[aria-label="التنقل السفلي"] > div > button > span.bg-foreground {
+  width: 0.375rem !important;
+  height: 0.375rem !important;
+  margin-top: 0.25rem !important;
+  background: #c79b45 !important;
+}
+
+nav[aria-label="التنقل السفلي"] > div > button > span.bg-transparent {
+  width: 0.375rem !important;
+  height: 0.375rem !important;
+  margin-top: 0.25rem !important;
+}
+
+nav[aria-label="التنقل السفلي"] > div > div {
+  border-radius: 0.875rem;
+  color: #7c7063 !important;
+}
+
+nav[aria-label="التنقل السفلي"] > div > div > span.contents > a {
+  border-color: #cfc1af !important;
+  background: #ebe3d6 !important;
+  color: #766858 !important;
+  box-shadow: none !important;
+}
+
+nav[aria-label="التنقل السفلي"] > div > div > span.contents > a:hover {
+  border-color: #b9a994 !important;
+  background: #e1d7c8 !important;
+  color: #5f4e3e !important;
+}
+
+nav[aria-label="التنقل السفلي"] > div > button:last-child,
+nav[aria-label="التنقل السفلي"] > div > button:last-child:hover {
+  color: #a96e6e !important;
+  background: #f6e9e5 !important;
+}
