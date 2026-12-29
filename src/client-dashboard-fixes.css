@@ -49,6 +49,10 @@ body button[aria-label="الإشعارات مفعّلة"] {
   right: auto !important;
   inset-inline-start: 1.5rem !important;
   inset-inline-end: auto !important;
+  z-index: 30 !important;
+  display: grid !important;
+  visibility: visible !important;
+  opacity: 1 !important;
 }
 
 @media (max-width: 767px) {
@@ -77,8 +81,13 @@ div[class~="mb-6"][class~="grid"][class~="grid-cols-2"][class~="gap-3"][class~="
 button[aria-label="تفعيل الإشعارات"],
 button[aria-label="الإشعارات مفعّلة"] {
   position: absolute !important;
+  top: 1rem !important;
   left: 1.5rem !important;
   right: auto !important;
   inset-inline-start: 1.5rem !important;
   inset-inline-end: auto !important;
+  z-index: 30 !important;
+  display: grid !important;
+  visibility: visible !important;
+  opacity: 1 !important;
 }
