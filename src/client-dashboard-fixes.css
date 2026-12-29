@@ -205,3 +205,7 @@ nav[aria-label="التنقل السفلي"] > div > div > span.contents > a:hove
 body [class~="fixed"][class~="bottom-5"][class~="right-5"][class~="h-[560px]"] {
   bottom: 6rem !important;
 }
+
+body [class~="fixed"][class~="bottom-5"][class~="right-5"]:not([class~="h-[560px]"]) {
+  bottom: 6rem !important;
+}
