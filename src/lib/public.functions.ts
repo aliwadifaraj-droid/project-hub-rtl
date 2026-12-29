@@ -1,8 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { insertContactMessage } from "./contact-messages.repo";
-import * as blockedRepo from "./blocked.repo";
-import { BLOCKED_MESSAGE } from "./blocked.functions";
 import { sendResendEmail } from "./resend-send.server";
 import { uploadToR2, makeKey } from "./r2";
 
@@ -43,8 +41,6 @@ export const submitContactMessage = createServerFn({ method: "POST" })
       .parse(d),
   )
   .handler(async ({ data }) => {
-    if (await blockedRepo.isBlocked(data.name, data.email)) throw new Error(BLOCKED_MESSAGE);
-
     let pdfFileKey: string | null = null;
     let pdfFilename: string | null = null;
     let attachment: { filename: string; content: string } | undefined;
