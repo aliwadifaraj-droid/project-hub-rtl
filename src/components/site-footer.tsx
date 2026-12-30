@@ -4,12 +4,23 @@ export function SiteFooter() {
   useEffect(() => {
     if (window.location.pathname !== "/client-portal") return;
 
-    const enhanceRestrictedBadge = () => {
-      const badge = Array.from(document.querySelectorAll("span")).find(
-        (element) => element.textContent?.trim() === "حالة الحساب: مقيد",
-      );
+    const enhanceAccountStatusBadge = () => {
+      const badge = Array.from(document.querySelectorAll<HTMLElement>("span, a")).find((element) => {
+        const text = element.textContent?.trim() ?? "";
+        return text === "حالة الحساب: نشط" || text === "حالة الحساب: مقيد" || (element.dataset.contactLink === "true" && text.startsWith("حالة الحساب: مقيد"));
+      });
+
+      if (!badge) return;
+
+      const row = badge.parentElement;
+      if (row) {
+        row.classList.remove("flex-wrap", "gap-2");
+        row.classList.add("flex-nowrap", "gap-1", "sm:gap-2");
+      }
+      badge.classList.add("shrink-0", "whitespace-nowrap");
 
       if (!(badge instanceof HTMLSpanElement) || badge.dataset.contactLink === "true") return;
+      if (badge.textContent?.trim() !== "حالة الحساب: مقيد") return;
 
       const link = document.createElement("a");
       link.href = "/contact";
@@ -27,8 +38,8 @@ export function SiteFooter() {
       badge.replaceWith(link);
     };
 
-    enhanceRestrictedBadge();
-    const observer = new MutationObserver(enhanceRestrictedBadge);
+    enhanceAccountStatusBadge();
+    const observer = new MutationObserver(enhanceAccountStatusBadge);
     observer.observe(document.body, { childList: true, subtree: true });
 
     return () => observer.disconnect();
