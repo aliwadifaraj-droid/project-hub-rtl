@@ -16,7 +16,9 @@ export function SiteFooter() {
       link.className = badge.className;
       link.dataset.contactLink = "true";
       link.setAttribute("aria-label", "حالة الحساب: مقيد — التواصل مع الإدارة");
-      link.innerHTML = badge.innerHTML;
+      for (const child of Array.from(badge.childNodes)) {
+        link.append(child.cloneNode(true));
+      }
 
       const arrow = document.createElement("span");
       arrow.textContent = "‹";
