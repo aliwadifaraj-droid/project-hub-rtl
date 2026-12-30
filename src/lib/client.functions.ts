@@ -87,7 +87,8 @@ export const getClientSession = createServerFn({ method: "GET" }).handler(async 
   let profile = await clientRepo.getClientProfile(claims.sub);
   if (!profile) profile = await clientRepo.getClientProfileByEmail(claims.email);
   if (!profile) return null;
-  return { id: claims.sub, email: claims.email, company_name: profile.company_name, profile };
+  const is_blocked = await blockedRepo.isBlocked(profile.company_name, profile.email);
+  return { id: claims.sub, email: claims.email, company_name: profile.company_name, is_blocked, profile };
 });
 
 export const getMyClientProfile = createServerFn({ method: "GET" })
