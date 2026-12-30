@@ -447,8 +447,11 @@ type ClientProject = {
 
 function ProjectsTab() {
   const fetchProjects = useServerFn(getAllProjectsForClient);
+  const fetchSession = useServerFn(getClientSession);
   const [selected, setSelected] = useState<ClientProject | null>(null);
   const { data: projects, isLoading } = useQuery({ queryKey: ["client-all-projects"], queryFn: () => fetchProjects() });
+  const { data: session } = useQuery({ queryKey: ["client-session"], queryFn: () => fetchSession() });
+  const isBlocked = session?.is_blocked === true;
 
   if (isLoading) return <div className="flex items-center justify-center py-20"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" /></div>;
 
@@ -464,10 +467,14 @@ function ProjectsTab() {
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <FolderKanban className="h-5 w-5 text-accent" />
         <h2 className="text-lg font-bold">جميع المشاريع</h2>
         <span className="rounded-full bg-[#fef3c7] px-2.5 py-0.5 text-xs font-semibold text-muted-foreground">{projects.length}</span>
+        <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${isBlocked ? "border-red-200 bg-red-50 text-red-700" : "border-emerald-200 bg-emerald-50 text-emerald-700"}`}>
+          <span className={`h-2 w-2 rounded-full ${isBlocked ? "bg-red-500" : "bg-emerald-500"}`} aria-hidden="true" />
+          {isBlocked ? "حالة الحساب: مقيد" : "حالة الحساب: نشط"}
+        </span>
       </div>
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {projects.map((p: ClientProject) => (
@@ -673,7 +680,7 @@ function PolicyTab() {
       clauses: [
         "بعد ربط العميل بصاحب المشروع وكتابة العقد ومباشرة العمل، تكون العلاقة التعاقدية بين العميل وصاحب المشروع مباشرة، والمنصة ليست طرفاً في ذلك العقد، ولا تضمن تنفيذ أي من الطرفين لالتزاماته.",
         "لا تضمن المنصة سداد الدفعات ولا جودة التنفيذ ولا الالتزام بالمواعيد بين الطرفين، ودور المنصة يقتصر على الربط وتوثيق الاتفاق المبرم عبر المنصة فقط.",
-        "عند النزاعات، تحتفظ المنصة بسجل الاتفاقات التي تمت عبر المنصة، ويحق لأي طرف منازع طلب نسخة من بيانات اتفاقه الخاص، وتسلم المنصة البيانات وفقاً للأنظمة المعمول بها في المملكة العربية السعودية ونظام حماية البيانات الشخصية.",
+        "عند النزاعات، تحتفظ الإدارة بسجل الاتفاقات التي تمت عبر المنصة، ويحق لأي طرف منازع طلب نسخة من بيانات اتفاقه الخاص، وتسلم المنصة البيانات وفقاً للأنظمة المعمول بها في المملكة العربية السعودية ونظام حماية البيانات الشخصية.",
         "لا يتم تسليم أي محادثات صوتية أو بيانات تخص طرفاً آخر إلا بموجب قرار قضائي أو طلب رسمي من جهة مختصة.",
       ],
     },
