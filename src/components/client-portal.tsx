@@ -97,7 +97,7 @@ export function ClientPortal({ supportAction, vipAction }: { supportAction: Reac
     const base64String2 = base64String.replace(/-/g, "+").replace(/_/g, "/");
     const rawData = atob(base64String2);
     const outputArray = new Uint8Array(rawData.length);
-    for (let i = 0; i < outputArray.length; ++i) outputArray[i] = rawData.charCodeAt(i);
+    for (let i = 0; i < rawData.length; ++i) outputArray[i] = rawData.charCodeAt(i);
     return outputArray;
   }
 
