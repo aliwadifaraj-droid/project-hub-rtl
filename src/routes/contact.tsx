@@ -1,7 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
+import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
+import { getClientSession } from "@/lib/client.functions";
 import { submitContactMessage } from "@/lib/public.functions";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
@@ -28,6 +30,12 @@ const schema = z.object({
 
 function ContactPage() {
   const submitContact = useServerFn(submitContactMessage);
+  const fetchClientSession = useServerFn(getClientSession);
+  const { data: clientSession } = useQuery({
+    queryKey: ["contact-client-session"],
+    queryFn: () => fetchClientSession(),
+  });
+  const hasPrefilledClientFields = useRef(false);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
@@ -35,6 +43,13 @@ function ContactPage() {
   const [pdfFile, setPdfFile] = useState<File | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
+
+  useEffect(() => {
+    if (!clientSession || hasPrefilledClientFields.current) return;
+    hasPrefilledClientFields.current = true;
+    setName((current) => current || clientSession.company_name || "");
+    setEmail((current) => current || clientSession.email || "");
+  }, [clientSession]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
