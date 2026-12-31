@@ -209,3 +209,17 @@ body [class~="fixed"][class~="bottom-5"][class~="right-5"][class~="h-[560px]"] {
 body [class~="fixed"][class~="bottom-5"][class~="right-5"]:not([class~="h-[560px]"]) {
   bottom: 6rem !important;
 }
+
+body button[aria-label="الإشعارات مفعّلة"] {
+  background: #10b981 !important;
+  border-color: #10b981 !important;
+  color: #ffffff !important;
+}
+
+body button[aria-label="الإشعارات مفعّلة"]:hover {
+  background: #059669 !important;
+}
+
+body button[aria-label="الإشعارات مفعّلة"] svg {
+  color: #ffffff !important;
+}
