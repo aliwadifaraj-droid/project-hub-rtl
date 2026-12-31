@@ -169,15 +169,16 @@ export function ClientPortal({ supportAction, vipAction }: { supportAction: Reac
             disabled={notifStatus === "subscribing"}
             aria-label={notifEnabled ? "الإشعارات مفعّلة" : "تفعيل الإشعارات"}
             title={notifEnabled ? "الإشعارات مفعّلة" : "تفعيل الإشعارات"}
-            className={`absolute top-4 end-4 grid h-11 w-11 place-items-center rounded-full border transition disabled:opacity-60 ${
+            className={`absolute top-4 end-4 inline-flex h-6 w-fit items-center gap-1.5 rounded-full px-2 text-[11px] font-bold shadow transition disabled:opacity-60 ${
               notifEnabled
-                ? "border-emerald-400/60 bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30"
-                : "border-amber-200/40 bg-white/10 text-amber-200 hover:bg-white/20"
+                ? "bg-emerald-500 text-white hover:bg-emerald-600"
+                : "bg-white text-slate-800 hover:bg-slate-100"
             }`}
           >
-            {notifStatus === "subscribing" ? <Loader2 className="h-5 w-5 animate-spin" /> : <Bell className="h-5 w-5" />}
-            {notifStatus === "error" && <span className="absolute -top-0.5 -end-0.5 h-2.5 w-2.5 rounded-full bg-destructive" />}
-            {notifEnabled && <span className="absolute -top-0.5 -end-0.5 h-2.5 w-2.5 rounded-full bg-emerald-400" />}
+            {notifStatus === "subscribing" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Bell className="h-3.5 w-3.5" />}
+            <span>{notifEnabled ? "الإشعارات مفعّلة" : "تفعيل الإشعارات"}</span>
+            {notifStatus === "error" && <span className="h-1.5 w-1.5 rounded-full bg-destructive" />}
+            {notifEnabled && <span className="h-1.5 w-1.5 rounded-full bg-white" />}
           </button>
 
           <div className="flex items-center gap-3 pe-14">
