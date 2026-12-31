@@ -223,3 +223,13 @@ body button[aria-label="الإشعارات مفعّلة"]:hover {
 body button[aria-label="الإشعارات مفعّلة"] svg {
   color: #ffffff !important;
 }
+
+@media (max-width: 640px) {
+  div[class~="mb-6"][class~="grid"][class~="grid-cols-3"] > button {
+    min-height: 2.75rem !important;
+    padding: 0.5rem 0.25rem !important;
+    font-size: 0.7rem !important;
+    line-height: 1.2 !important;
+    white-space: nowrap !important;
+  }
+}
