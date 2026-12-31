@@ -60,7 +60,7 @@ body button[aria-label="الإشعارات مفعّلة"] {
   left: 1.5rem !important;
   right: auto !important;
   z-index: 30 !important;
-  display: grid !important;
+  display: inline-flex !important;
   visibility: visible !important;
   opacity: 1 !important;
 }
@@ -89,7 +89,7 @@ button[aria-label="الإشعارات مفعّلة"] {
   left: 1.5rem !important;
   right: auto !important;
   z-index: 30 !important;
-  display: grid !important;
+  display: inline-flex !important;
   visibility: visible !important;
   opacity: 1 !important;
 }
