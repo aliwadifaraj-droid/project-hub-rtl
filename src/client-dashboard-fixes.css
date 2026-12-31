@@ -11,12 +11,8 @@
 }
 
 #root [class~="min-h-screen"][class~="flex"][class~="flex-col"] > [class~="flex-1"][class~="w-full"] > [class~="mb-6"][class~="rounded-2xl"] h1::before {
-  display: block !important;
-  margin-bottom: 0.25rem;
-  color: #e8c982;
-  content: "مرحباً بك" !important;
-  font-size: 0.62em;
-  font-weight: 700;
+  display: none !important;
+  content: none !important;
 }
 
 #root [class~="min-h-screen"][class~="flex"][class~="flex-col"] > [class~="flex-1"][class~="w-full"] > [class~="mb-6"][class~="rounded-2xl"] > [class~="mt-5"][class~="flex"][class~="flex-wrap"][class~="gap-2"] {
