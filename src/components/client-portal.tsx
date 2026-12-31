@@ -152,6 +152,7 @@ export function ClientPortal({ supportAction, vipAction }: { supportAction: Reac
   useEffect(() => { checkNotifPermission(); }, []);
 
   const acceptedCount = (myOffers ?? []).filter((o: any) => o.is_accepted || o.status === "accepted").length;
+  const isBlocked = session?.is_blocked === true;
 
   return (
     <div className="min-h-screen flex flex-col bg-[#fffbeb] pb-20">
@@ -191,8 +192,12 @@ export function ClientPortal({ supportAction, vipAction }: { supportAction: Reac
           </div>
 
           {vipAction && (
-            <div className="mt-5 flex flex-wrap gap-2">
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
               {vipAction}
+              <span className={`inline-flex h-6 w-fit items-center gap-1.5 rounded-full border px-2 text-[11px] font-semibold ${isBlocked ? "border-red-200 bg-red-50 text-red-700" : "border-emerald-200 bg-emerald-50 text-emerald-700"}`}>
+                <span className={`h-1.5 w-1.5 rounded-full ${isBlocked ? "bg-red-500" : "bg-emerald-500"}`} aria-hidden="true" />
+                {isBlocked ? "حالة الحساب: مقيد" : "حالة الحساب: نشط"}
+              </span>
             </div>
           )}
         </div>
@@ -390,7 +395,7 @@ function IOSInstallHelp({ onClose }: { onClose: () => void }) {
                   <li className="flex items-start gap-3">
                     <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-amber-500 text-xs font-bold text-white">2</span>
                     <div>
-                      <p className="text-sm text-gray-800">اضغط على <strong>«AA»</strong> في يسار شريط العنوان بأعلى Safari</p>
+                      <p className="text-sm font-bold text-gray-800">اضغط على <strong>«AA»</strong> في يسار شريط العنوان بأعلى Safari</p>
                       <p className="mt-0.5 text-xs text-gray-500">الشريط الذي يعرض عنوان الموقع</p>
                     </div>
                   </li>
@@ -447,11 +452,8 @@ type ClientProject = {
 
 function ProjectsTab() {
   const fetchProjects = useServerFn(getAllProjectsForClient);
-  const fetchSession = useServerFn(getClientSession);
   const [selected, setSelected] = useState<ClientProject | null>(null);
   const { data: projects, isLoading } = useQuery({ queryKey: ["client-all-projects"], queryFn: () => fetchProjects() });
-  const { data: session } = useQuery({ queryKey: ["client-session"], queryFn: () => fetchSession() });
-  const isBlocked = session?.is_blocked === true;
 
   if (isLoading) return <div className="flex items-center justify-center py-20"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" /></div>;
 
@@ -471,10 +473,6 @@ function ProjectsTab() {
         <FolderKanban className="h-5 w-5 text-accent" />
         <h2 className="text-lg font-bold">جميع المشاريع</h2>
         <span className="rounded-full bg-[#fef3c7] px-2.5 py-0.5 text-xs font-semibold text-muted-foreground">{projects.length}</span>
-        <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${isBlocked ? "border-red-200 bg-red-50 text-red-700" : "border-emerald-200 bg-emerald-50 text-emerald-700"}`}>
-          <span className={`h-2 w-2 rounded-full ${isBlocked ? "bg-red-500" : "bg-emerald-500"}`} aria-hidden="true" />
-          {isBlocked ? "حالة الحساب: مقيد" : "حالة الحساب: نشط"}
-        </span>
       </div>
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {projects.map((p: ClientProject) => (
