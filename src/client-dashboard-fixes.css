@@ -11,12 +11,8 @@
 }
 
 #root [class~="min-h-screen"][class~="flex"][class~="flex-col"] > [class~="flex-1"][class~="w-full"] > [class~="mb-6"][class~="rounded-2xl"] h1::before {
-  display: block !important;
-  margin-bottom: 0.25rem;
-  color: #e8c982;
-  content: "مرحباً بك" !important;
-  font-size: 0.62em;
-  font-weight: 700;
+  display: none !important;
+  content: none !important;
 }
 
 #root [class~="min-h-screen"][class~="flex"][class~="flex-col"] > [class~="flex-1"][class~="w-full"] > [class~="mb-6"][class~="rounded-2xl"] > [class~="mt-5"][class~="flex"][class~="flex-wrap"][class~="gap-2"] {
@@ -60,7 +56,7 @@ body button[aria-label="الإشعارات مفعّلة"] {
   left: 1.5rem !important;
   right: auto !important;
   z-index: 30 !important;
-  display: grid !important;
+  display: inline-flex !important;
   visibility: visible !important;
   opacity: 1 !important;
 }
@@ -89,7 +85,7 @@ button[aria-label="الإشعارات مفعّلة"] {
   left: 1.5rem !important;
   right: auto !important;
   z-index: 30 !important;
-  display: grid !important;
+  display: inline-flex !important;
   visibility: visible !important;
   opacity: 1 !important;
 }
@@ -208,4 +204,28 @@ body [class~="fixed"][class~="bottom-5"][class~="right-5"][class~="h-[560px]"] {
 
 body [class~="fixed"][class~="bottom-5"][class~="right-5"]:not([class~="h-[560px]"]) {
   bottom: 6rem !important;
+}
+
+body button[aria-label="الإشعارات مفعّلة"] {
+  background: #10b981 !important;
+  border-color: #10b981 !important;
+  color: #ffffff !important;
+}
+
+body button[aria-label="الإشعارات مفعّلة"]:hover {
+  background: #059669 !important;
+}
+
+body button[aria-label="الإشعارات مفعّلة"] svg {
+  color: #ffffff !important;
+}
+
+@media (max-width: 640px) {
+  div[class~="mb-6"][class~="grid"][class~="grid-cols-3"] > button {
+    min-height: 2.75rem !important;
+    padding: 0.5rem 0.25rem !important;
+    font-size: 0.7rem !important;
+    line-height: 1.2 !important;
+    white-space: nowrap !important;
+  }
 }
