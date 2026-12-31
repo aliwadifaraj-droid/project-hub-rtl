@@ -175,7 +175,7 @@ export function ClientPortal({ supportAction, vipAction }: { supportAction: Reac
                 : "bg-white text-slate-800 hover:bg-slate-100"
             }`}
           >
-            {notifStatus === "subscribing" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Bell className="h-3.5 w-3.5" />}
+            {notifStatus === "subscribing" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Bell className={`h-3.5 w-3.5 ${notifEnabled ? "text-white" : "text-slate-800"}`} />}
             <span>{notifEnabled ? "الإشعارات مفعّلة" : "تفعيل الإشعارات"}</span>
             {notifStatus === "error" && <span className="h-1.5 w-1.5 rounded-full bg-destructive" />}
             {notifEnabled && <span className="h-1.5 w-1.5 rounded-full bg-white" />}
