@@ -37,16 +37,28 @@ function isStandalonePWA() {
 
 function isIOSSafari() {
   if (typeof navigator === "undefined") return false;
-  const ua = navigator.userAgent;
-  return (
-    /iphone|ipad|ipod/i.test(ua) &&
-    !/crios|fxios|opios|chrome|instagram|fbav|fban/i.test(ua)
-  );
+  return /iphone|ipad|ipod/i.test(navigator.userAgent);
 }
 
 function isIOSInAppBrowser() {
   if (typeof navigator === "undefined") return false;
   return /iphone|ipad|ipod/i.test(navigator.userAgent) && !isIOSSafari();
+}
+
+function getRiyadhGreeting() {
+  if (typeof window === "undefined") return "مرحباً بك";
+  try {
+    const hour = Number(
+      new Intl.DateTimeFormat("en-US", {
+        timeZone: "Asia/Riyadh",
+        hour: "numeric",
+        hour12: false,
+      }).format(new Date())
+    );
+    return hour < 12 ? "صباح الخير" : "مساء الخير";
+  } catch {
+    return "مرحباً بك";
+  }
 }
 
 type Tab = "projects" | "profile" | "offers" | "submit" | "policy" | "overview";
@@ -56,6 +68,7 @@ export function ClientPortal({ supportAction, vipAction }: { supportAction: Reac
   const [notifStatus, setNotifStatus] = useState<"idle" | "subscribing" | "error">("idle");
   const [notifEnabled, setNotifEnabled] = useState(false);
   const [showIOSHelp, setShowIOSHelp] = useState(false);
+  const [greeting, setGreeting] = useState("مرحباً بك");
   const fetchSession = useServerFn(getClientSession);
   const doSaveSub = useServerFn(saveClientPushSubscription);
   const doRemoveSub = useServerFn(removeClientPushSubscription);
@@ -131,7 +144,7 @@ export function ClientPortal({ supportAction, vipAction }: { supportAction: Reac
       const reg = await navigator.serviceWorker.getRegistration();
       if (reg) {
         const sub = await reg.pushManager.getSubscription();
-        if (sub) { await sub.unsubscribe(); await doRemoveSub({ data: { endpoint: sub.endpoint } }); }
+        if (sub) { sub.unsubscribe(); await doRemoveSub({ data: { endpoint: sub.endpoint } }); }
       }
       setNotifEnabled(false);
     } catch {
@@ -150,6 +163,7 @@ export function ClientPortal({ supportAction, vipAction }: { supportAction: Reac
   function handleLogout() { window.location.href = "/client-logout"; }
 
   useEffect(() => { checkNotifPermission(); }, []);
+  useEffect(() => { setGreeting(getRiyadhGreeting()); }, []);
 
   const acceptedCount = (myOffers ?? []).filter((o: any) => o.is_accepted || o.status === "accepted").length;
   const isBlocked = session?.is_blocked === true;
@@ -186,7 +200,7 @@ export function ClientPortal({ supportAction, vipAction }: { supportAction: Reac
               <Building2 className="h-6 w-6" />
             </span>
             <div className="min-w-0">
-              <p className="text-sm text-[#cfc3ae]">مرحباً بك</p>
+              <p className="text-sm text-[#cfc3ae]">{greeting}</p>
               <h1 className="text-xl font-bold text-white">لوحة العملاء</h1>
               <p className="truncate text-sm text-[#cfc3ae]">{session?.company_name || session?.email || ""}</p>
             </div>
@@ -207,7 +221,7 @@ export function ClientPortal({ supportAction, vipAction }: { supportAction: Reac
         <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
           <StatCard icon={<FolderKanban className="h-5 w-5 text-accent" />} label="المشاريع المتاحة" value={allProjects ? String(allProjects.length) : "—"} />
           <StatCard icon={<TrendingUp className="h-5 w-5 text-accent" />} label="عروضي المقدمة" value={myOffers ? String(myOffers.length) : "—"} />
-          <StatCard icon={<CheckCircle2 className="h-5 w-5 text-emerald-600" />} label="العروض المقبولة" value={myOffers ? String(acceptedCount) : "—"} />
+          <StatCard icon={<CheckCircle2 className="h-5 w-5 text-emerald-600" />} label="العروض المقبولة" value={myOffers ? String(myOffers.length) : "—"} />
           <StatCard
             icon={<Bell className={`h-5 w-5 ${notifEnabled ? "text-emerald-600" : "text-muted-foreground"}`} />}
             label="حالة الإشعارات"
@@ -355,24 +369,23 @@ function IOSInstallHelp({ onClose }: { onClose: () => void }) {
                 </p>
               </div>
               <ol className="space-y-2">
-                <li className="flex items-start gap-3 rounded-xl border border-gray-100 bg-gray-50 px-4 py-3">
+                <li className="flex items-start gap-2.5">
                   <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-amber-500 text-xs font-bold text-white">1</span>
                   <div>
                     <p className="text-sm font-bold text-gray-900">افتح قائمة المتصفح في أعلى الشاشة</p>
                     <p className="mt-0.5 text-xs text-gray-600">اضغط زر الخيارات أو زر المشاركة، ثم اختر «فتح في Safari»</p>
                   </div>
                 </li>
-                <li className="flex items-start gap-3 rounded-xl border border-gray-100 bg-gray-50 px-4 py-3">
+                <li className="flex items-start gap-2">
                   <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-amber-500 text-xs font-bold text-white">2</span>
                   <div>
-                    <p className="text-sm font-bold text-gray-900">في Safari اضغط «AA» أو زر المشاركة ↑</p>
-                    <p className="mt-0.5 text-xs text-gray-500">ثم اختر «إضافة إلى الشاشة الرئيسية»</p>
+                    <p className="text-sm font-bold text-gray-800">اضغط على <strong>«AA»</strong> في يسار شريط العنوان بأعلى Safari</p>
+                    <p className="mt-0.5 text-xs text-gray-500">الشريط الذي يعرض عنوان الموقع</p>
                   </div>
                 </li>
-                <li className="flex items-start gap-3 rounded-xl border border-gray-100 bg-gray-50 px-4 py-3">
+                <li className="flex items-start gap-2">
                   <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-amber-500 text-xs font-bold text-white">3</span>
-                  <p className="text-sm text-gray-800">افتح «العمران» من الشاشة الرئيسية</p>
-                  <p className="mt-0.5 text-xs text-gray-500">ثم اضغط «تفعيل الإشعارات» وسيعمل مباشرة</p>
+                  <p className="text-sm text-gray-800">اختر <strong>«إضافة إلى الشاشة الرئيسية»</strong> من القائمة</p>
                 </li>
               </ol>
               <button onClick={onClose} className="w-full rounded-xl bg-amber-500 py-3 text-sm font-bold text-white transition hover:bg-amber-600">
@@ -389,18 +402,18 @@ function IOSInstallHelp({ onClose }: { onClose: () => void }) {
               <div className="rounded-xl border-2 border-amber-300 bg-amber-50 px-4 py-4 space-y-3">
                 <p className="text-xs font-bold text-amber-700 uppercase tracking-wide">الطريقة الأسهل — iOS 17 فما فوق</p>
                 <ol className="space-y-2">
-                  <li className="flex items-start gap-3">
+                  <li className="flex items-start gap-2">
                     <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-amber-500 text-xs font-bold text-white">1</span>
                     <p className="text-sm text-gray-800">اضغط «فهمت» أدناه لإغلاق هذه اللوحة</p>
                   </li>
-                  <li className="flex items-start gap-3">
+                  <li className="flex items-start gap-2">
                     <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-amber-500 text-xs font-bold text-white">2</span>
                     <div>
                       <p className="text-sm font-bold text-gray-800">اضغط على <strong>«AA»</strong> في يسار شريط العنوان بأعلى Safari</p>
                       <p className="mt-0.5 text-xs text-gray-500">الشريط الذي يعرض عنوان الموقع</p>
                     </div>
                   </li>
-                  <li className="flex items-start gap-3">
+                  <li className="flex items-start gap-2">
                     <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-amber-500 text-xs font-bold text-white">3</span>
                     <p className="text-sm text-gray-800">اختر <strong>«إضافة إلى الشاشة الرئيسية»</strong> من القائمة</p>
                   </li>
@@ -678,7 +691,7 @@ function PolicyTab() {
       title: "حدود مسؤولية المنصة بعد التعاقد",
       clauses: [
         "بعد ربط العميل بصاحب المشروع وكتابة العقد ومباشرة العمل، تكون العلاقة التعاقدية بين العميل وصاحب المشروع مباشرة، والمنصة ليست طرفاً في ذلك العقد، ولا تضمن تنفيذ أي من الطرفين لالتزاماته.",
-        "لا تضمن المنصة سداد الدفعات ولا جودة التنفيذ ولا الالتزام بالمواعيد بين الطرفين، ودور المنصة يقتصر على الربط وتوثيق الاتفاق المبرم عبر المنصة فقط.",
+        "لا تضمن المنصة سداد الدفعات ولا جودة التنفيذ ولا الالتزام بالمواعيد بين الطرفين ودور المنصة يقتصر على الربط وتوثيق الاتفاق المبرم عبر المنصة فقط.",
         "عند النزاعات، تحتفظ المنصة بسجل الاتفاقات التي تمت عبر المنصة، ويحق لأي طرف منازع طلب نسخة من بيانات اتفاقه الخاص، وتسلم المنصة البيانات وفقاً للأنظمة المعمول بها في المملكة العربية السعودية ونظام حماية البيانات الشخصية.",
         "لا يتم تسليم أي محادثات صوتية أو بيانات تخص طرفاً آخر إلا بموجب قرار قضائي أو طلب رسمي من جهة مختصة.",
       ],
